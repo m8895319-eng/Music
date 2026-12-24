@@ -20,10 +20,10 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK 34
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
-          compile-sdk: 34
-          build-tools: 34.0.0
+          cmdline-tools-version: 11076708
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0"
 
       - name: Build debug APK and run unit tests
         run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
