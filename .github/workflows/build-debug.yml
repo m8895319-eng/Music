@@ -34,9 +34,15 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           lines = Path('/tmp/nextmusic-gradle.log').read_text(errors='replace').splitlines()
-          for line in lines[-180:]:
-              safe = line.replace('%', '%25').replace('\r', '%0D')
-              print('::error::' + safe)
+          needles = ('could not', 'failed to', 'no cached', 'not found', 'unable to', 'ssl', 'e: ', 'error:', 'what went wrong', 'execution failed')
+          selected = [line for line in lines if any(needle in line.lower() for needle in needles)]
+          for index, line in enumerate(lines):
+              if line.strip() == '* What went wrong:':
+                  selected.extend(lines[index:index + 35])
+                  break
+          message = ' | '.join(selected[:45]) or ' | '.join(lines[-20:])
+          safe = message.replace('%', '%25').replace('\r', '%0D')
+          print('::error::' + safe)
           PY
           exit "$status"
 
