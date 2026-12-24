@@ -26,10 +26,24 @@ jobs:
           packages: "platform-tools platforms;android-34 build-tools;34.0.0"
 
       - name: Build debug APK and run unit tests
-        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
+        shell: bash
+        run: |
+          set +e
+          ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace > /tmp/nextmusic-gradle.log 2>&1
+          status=$?
+          python3 - <<'PY'
+          from pathlib import Path
+          lines = Path('/tmp/nextmusic-gradle.log').read_text(errors='replace').splitlines()
+          needles = ('e: ', 'error:', 'FAILURE:', 'What went wrong:', 'Could not resolve', 'Execution failed', '.kt:', '.kts:')
+          selected = [line for line in lines if any(needle in line for needle in needles)]
+          for line in selected[-80:]:
+              safe = line.replace('%', '%25').replace('\r', '%0D')
+              print('::error::' + safe)
+          PY
+          exit "$status"
 
       - name: Upload debug APK
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: next-music-debug-apk
