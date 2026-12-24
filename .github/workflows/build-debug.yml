@@ -34,9 +34,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           lines = Path('/tmp/nextmusic-gradle.log').read_text(errors='replace').splitlines()
-          needles = ('e: ', 'error:', 'FAILURE:', 'What went wrong:', 'Could not resolve', 'Execution failed', '.kt:', '.kts:')
-          selected = [line for line in lines if any(needle in line for needle in needles)]
-          for line in selected[-80:]:
+          for line in lines[-180:]:
               safe = line.replace('%', '%25').replace('\r', '%0D')
               print('::error::' + safe)
           PY
