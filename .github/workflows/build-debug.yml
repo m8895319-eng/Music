@@ -55,38 +55,3 @@ jobs:
           name: next-music-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-
-      - name: Register APK blob for sandbox download
-        if: success()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-        run: |
-          python3 - <<'PY'
-          import base64
-          import json
-          import os
-          from pathlib import Path
-          import urllib.request
-
-          apk = Path('app/build/outputs/apk/debug/app-debug.apk').read_bytes()
-          payload = json.dumps({
-              'content': base64.b64encode(apk).decode('ascii'),
-              'encoding': 'base64',
-          }).encode('ascii')
-          request = urllib.request.Request(
-              'https://api.github.com/repos/' + os.environ['REPOSITORY'] + '/git/blobs',
-              data=payload,
-              headers={
-                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
-                  'Accept': 'application/vnd.github+json',
-                  'Content-Type': 'application/json',
-                  'User-Agent': 'next-music-apk-build',
-                  'X-GitHub-Api-Version': '2022-11-28',
-              },
-              method='POST',
-          )
-          with urllib.request.urlopen(request, timeout=300) as response:
-              result = json.load(response)
-          print('::warning title=APK transport::APK_BLOB_SHA=' + result['sha'])
-          PY
