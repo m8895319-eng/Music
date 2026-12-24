@@ -6,6 +6,9 @@ on:
       - arena/c599f0cc-music
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,3 +38,15 @@ jobs:
           name: next-music-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Publish debug APK release asset
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk NEXT-MUSIC-debug.apk
+          if gh release view v1.0.0-debug --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v1.0.0-debug NEXT-MUSIC-debug.apk --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create v1.0.0-debug NEXT-MUSIC-debug.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "NEXT MUSIC Debug APK" --notes "Debug build of NEXT MUSIC."
+          fi
