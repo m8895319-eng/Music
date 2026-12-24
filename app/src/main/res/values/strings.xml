@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">NEXT MUSIC</string>
+    <string name="home">Главная</string>
+    <string name="search">Поиск</string>
+    <string name="library">Моя музыка</string>
+    <string name="radio">Радио</string>
+    <string name="profile">Профиль</string>
+    <string name="for_you">Для тебя</string>
+    <string name="daily_mix">Твой микс</string>
+    <string name="recently_played">Недавно прослушанное</string>
+    <string name="recommended">Рекомендуем тебе</string>
+    <string name="new_releases">Новые релизы</string>
+    <string name="popular_now">Популярное сейчас</string>
+    <string name="your_music">Твоя музыка</string>
+    <string name="moods">По настроению</string>
+    <string name="genres">Жанры</string>
+    <string name="play">Воспроизвести</string>
+    <string name="pause">Пауза</string>
+    <string name="next">Следующий трек</string>
+    <string name="previous">Предыдущий трек</string>
+    <string name="shuffle">Перемешивание</string>
+    <string name="repeat">Повтор</string>
+    <string name="like">Нравится</string>
+    <string name="dislike">Не рекомендовать</string>
+    <string name="add_to_favorites">В избранное</string>
+    <string name="remove_from_favorites">Убрать из избранного</string>
+    <string name="sleep_timer">Таймер сна</string>
+    <string name="queue">Очередь</string>
+    <string name="lyrics">Текст песни</string>
+    <string name="equalizer">Эквалайзер</string>
+</resources>

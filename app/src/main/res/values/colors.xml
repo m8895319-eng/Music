@@ -1,0 +1,6 @@
+<resources>
+    <color name="nm_background">#FF0B0B10</color>
+    <color name="nm_surface">#FF16161E</color>
+    <color name="nm_primary">#FF8B5CF6</color>
+    <color name="nm_accent">#FF22D3EE</color>
+</resources>

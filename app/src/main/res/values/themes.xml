@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.NextMusic" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/nm_background</item>
+        <item name="android:statusBarColor">@color/nm_background</item>
+        <item name="android:navigationBarColor">@color/nm_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
