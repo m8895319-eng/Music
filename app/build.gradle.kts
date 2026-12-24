@@ -63,7 +63,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")
     implementation("androidx.navigation:navigation-compose:2.8.0")
-    implementation("androidx.window:window-size-class:1.2.0")
 
     // Media3 playback (ExoPlayer + MediaSession + UI)
     implementation("androidx.media3:media3-common:1.4.1")
