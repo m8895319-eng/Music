@@ -36,6 +36,8 @@ jobs:
           lines = Path('/tmp/nextmusic-gradle.log').read_text(errors='replace').splitlines()
           needles = ('could not', 'failed to', 'no cached', 'not found', 'unable to', 'ssl', 'e: ', 'error:', 'what went wrong', 'execution failed')
           selected = [line for line in lines if any(needle in line.lower() for needle in needles)]
+          compile_errors = [line for line in lines if line.startswith('e: ')]
+          selected = compile_errors + selected
           for index, line in enumerate(lines):
               if line.strip() == '* What went wrong:':
                   selected.extend(lines[index:index + 35])

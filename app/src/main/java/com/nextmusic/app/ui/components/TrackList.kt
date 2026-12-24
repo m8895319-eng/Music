@@ -38,14 +38,16 @@ fun TrackList(
             val liked = track.id in likedIds
             val likeCallback = onLike
             val moreCallback = onMore
+            val likeAction: (() -> Unit)? = likeCallback?.let { callback -> { callback(track) } }
+            val moreAction: (() -> Unit)? = moreCallback?.let { callback -> { callback(track) } }
             TrackRow(
                 track = track,
                 index = index + 1,
                 isPlaying = currentTrackId == track.id,
                 onClick = { onTrackClick(tracks, index) },
-                onLike = if (likeCallback == null) null else { likeCallback(track) },
+                onLike = likeAction,
                 liked = liked,
-                onMore = if (moreCallback == null) null else { moreCallback(track) },
+                onMore = moreAction,
             )
         }
     }
@@ -65,14 +67,16 @@ fun TrackRows(
         tracks.forEachIndexed { index, track ->
             val likeCallback = onLike
             val moreCallback = onMore
+            val likeAction: (() -> Unit)? = likeCallback?.let { callback -> { callback(track) } }
+            val moreAction: (() -> Unit)? = moreCallback?.let { callback -> { callback(track) } }
             TrackRow(
                 track = track,
                 index = index + 1,
                 isPlaying = currentTrackId == track.id,
                 liked = track.id in likedIds,
                 onClick = { onTrackClick(tracks, index) },
-                onLike = if (likeCallback == null) null else { likeCallback(track) },
-                onMore = if (moreCallback == null) null else { moreCallback(track) },
+                onLike = likeAction,
+                onMore = moreAction,
             )
         }
     }
