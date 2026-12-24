@@ -26,27 +26,7 @@ jobs:
           packages: "platform-tools platforms;android-34 build-tools;34.0.0"
 
       - name: Build debug APK and run unit tests
-        shell: bash
-        run: |
-          set +e
-          ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace > /tmp/nextmusic-gradle.log 2>&1
-          status=$?
-          python3 - <<'PY'
-          from pathlib import Path
-          lines = Path('/tmp/nextmusic-gradle.log').read_text(errors='replace').splitlines()
-          needles = ('could not', 'failed to', 'no cached', 'not found', 'unable to', 'ssl', 'e: ', 'error:', 'what went wrong', 'execution failed')
-          selected = [line for line in lines if any(needle in line.lower() for needle in needles)]
-          compile_errors = [line for line in lines if line.startswith('e: ')]
-          selected = compile_errors + selected
-          for index, line in enumerate(lines):
-              if line.strip() == '* What went wrong:':
-                  selected.extend(lines[index:index + 35])
-                  break
-          message = ' | '.join(selected[:45]) or ' | '.join(lines[-20:])
-          safe = message.replace('%', '%25').replace('\r', '%0D')
-          print('::error::' + safe)
-          PY
-          exit "$status"
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Upload debug APK
         if: success()
@@ -55,64 +35,3 @@ jobs:
           name: next-music-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-
-  register:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - name: Download built APK artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: next-music-debug-apk
-          path: apk
-          run-id: ${{ github.run_id }}
-          github-token: ${{ github.token }}
-
-      - name: Create temporary Git blob
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-        run: |
-          python3 - <<'PY'
-          import base64
-          import json
-          import os
-          from pathlib import Path
-          import urllib.error
-          import urllib.request
-
-          apks = list(Path('apk').rglob('*.apk'))
-          if len(apks) != 1:
-              raise RuntimeError(f'Expected one APK, found: {apks}')
-          apk = apks[0].read_bytes()
-          payload = json.dumps({
-              'content': base64.b64encode(apk).decode('ascii'),
-              'encoding': 'base64',
-          }).encode('ascii')
-          request = urllib.request.Request(
-              'https://api.github.com/repos/' + os.environ['REPOSITORY'] + '/git/blobs',
-              data=payload,
-              headers={
-                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
-                  'Accept': 'application/vnd.github+json',
-                  'Content-Type': 'application/json',
-                  'User-Agent': 'next-music-apk-build',
-                  'X-GitHub-Api-Version': '2022-11-28',
-              },
-              method='POST',
-          )
-          try:
-              with urllib.request.urlopen(request, timeout=300) as response:
-                  result = json.load(response)
-          except urllib.error.HTTPError as error:
-              body = error.read().decode('utf-8', errors='replace')
-              print('::error::Blob registration HTTP ' + str(error.code) + ': ' + body[:4000])
-              raise
-          except Exception as error:
-              print('::error::Blob registration failed: ' + repr(error))
-              raise
-          print('::warning title=APK transport::APK_BLOB_SHA=' + result['sha'])
-          PY
