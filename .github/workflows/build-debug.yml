@@ -29,32 +29,7 @@ jobs:
           packages: "platform-tools platforms;android-34 build-tools;34.0.0"
 
       - name: Build debug APK and run unit tests
-        run: |
-          set +e
-          ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace > gradle.log 2>&1
-          status=$?
-          cat gradle.log
-          exit $status
-
-      - name: Save compiler log for debugging
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 - <<'PY'
-          import base64, json, subprocess
-          repo = "m8895319-eng/Music"
-          path = f"repos/{repo}/contents/debug-gradle.log"
-          payload = {
-              "message": "Temporary compiler log for CI debugging",
-              "content": base64.b64encode(open("gradle.log", "rb").read()).decode(),
-              "branch": "arena/c599f0cc-music",
-          }
-          existing = subprocess.run(["gh", "api", path], capture_output=True, text=True)
-          if existing.returncode == 0:
-              payload["sha"] = json.loads(existing.stdout)["sha"]
-          subprocess.run(["gh", "api", path, "-X", "PUT", "--input", "-"], input=json.dumps(payload), text=True, check=True)
-          PY
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Upload debug APK
         if: success()
