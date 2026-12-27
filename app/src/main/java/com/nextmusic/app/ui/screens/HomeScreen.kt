@@ -55,6 +55,8 @@ fun HomeScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                BrandMark(size = 44.dp)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("NEXT MUSIC", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.height(5.dp))
@@ -188,10 +190,18 @@ fun HomeScreen(
 
 @Composable
 private fun HeroMix(tracks: List<Track>, onPlay: () -> Unit, onOpen: () -> Unit) {
+    val heroTrack = tracks.firstOrNull()
+    val heroGradient = heroTrack?.let {
+        listOf(
+            colorOf(it.colorStart).copy(alpha = 0.58f),
+            colorOf(it.colorEnd).copy(alpha = 0.32f),
+            Color(0xFF111316),
+        )
+    } ?: listOf(Color(0xFF24352F), Color(0xFF111316))
     Box(
         Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(164.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF24352F), Color(0xFF111316))))
+            .background(Brush.linearGradient(heroGradient))
             .clickable { onOpen() }
             .padding(20.dp),
     ) {
@@ -214,9 +224,9 @@ private fun HeroMix(tracks: List<Track>, onPlay: () -> Unit, onOpen: () -> Unit)
                     Text("Слушать", style = MaterialTheme.typography.labelLarge)
                 }
             }
-            if (tracks.isNotEmpty()) {
+            if (heroTrack != null) {
                 TrackArtwork(
-                    track = tracks.first(),
+                    track = heroTrack,
                     modifier = Modifier.size(106.dp),
                     shape = RoundedCornerShape(18.dp),
                 )

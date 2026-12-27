@@ -1,5 +1,6 @@
 package com.nextmusic.app.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,14 +21,34 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.nextmusic.app.R
 import com.nextmusic.app.domain.model.Track
 
 fun colorOf(argb: Long): Color = Color(argb.toInt())
+
+/** The same N + equalizer mark used by the Android launcher. */
+@Composable
+fun BrandMark(modifier: Modifier = Modifier, size: Dp = 42.dp) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.28f))
+            .background(Color(0xFF11150A)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_launcher_foreground),
+            contentDescription = "NEXT MUSIC",
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
 
 /** A gradient fallback used only when source artwork is unavailable. */
 @Composable
@@ -159,7 +180,11 @@ fun NmCard(
         modifier = modifier
             .width(148.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .background(
+                Brush.linearGradient(
+                    listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface),
+                ),
+            )
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
             .clickable { onClick() }
             .padding(10.dp),

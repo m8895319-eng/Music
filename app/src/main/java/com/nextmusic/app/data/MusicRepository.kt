@@ -67,8 +67,11 @@ class MusicRepository(
             db.playlistDao().insertAll(seed.playlists)
         }
         // Real, openly licensed entries are separate from the generated demo audio.
-        if (db.trackDao().getBySource("openverse").isEmpty()) {
-            saveSeed(OpenverseCatalogDataSource.seed(), includePlaylists = true)
+        // Add newly bundled records on upgrade without replacing the user's library.
+        val openverseSeed = OpenverseCatalogDataSource.seed()
+        val existingIds = db.trackDao().getBySource("openverse").mapTo(mutableSetOf()) { it.id }
+        if (openverseSeed.tracks.any { it.id !in existingIds }) {
+            saveSeed(openverseSeed, includePlaylists = true)
         }
         _catalogError.value = null
     }

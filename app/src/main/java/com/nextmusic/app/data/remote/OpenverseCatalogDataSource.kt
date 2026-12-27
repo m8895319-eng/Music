@@ -52,7 +52,7 @@ class OpenverseCatalogDataSource(
             return OpenverseCatalogDataSource(retrofit.create(OpenverseApi::class.java))
         }
 
-        /** A small, real catalog so the UI is useful before the first network refresh. */
+        /** Twenty real, openly licensed records available before the first network refresh. */
         fun seed(): DemoCatalog.Seed = openverseSeed(
             listOf(
                 seedAudio(
@@ -103,6 +103,80 @@ class OpenverseCatalogDataSource(
                     "https://prod-1.storage.jamendo.com/?trackid=550952&format=mp32",
                     "https://www.jamendo.com/track/550952", "2.0", 291_000,
                     emptyList(), "C'EST CA CE MONDE", "https://www.jamendo.com/album/64153/c-est-ca-ce-monde",
+                    "https://creativecommons.org/licenses/by/2.0/fr/",
+                ),
+                seedAudio(
+                    "17ceb6a5-0ac9-4b25-86d5-9af59bedb4f0", "High Voltage - FREE MUSIC", "ANtarcticbreeze",
+                    "https://prod-1.storage.jamendo.com/?trackid=1210825&format=mp32",
+                    "https://www.jamendo.com/track/1210825", "3.0", 272_000,
+                    listOf("pop", "rock"), "MUSIC FOR FREE USE", "https://www.jamendo.com/album/145424/music-for-free-use",
+                ),
+                seedAudio(
+                    "2d2669fa-2a8f-46e2-813d-033f27916f0c", "Breaking News Opening Countdown Music", "E. Erkut",
+                    "https://prod-1.storage.jamendo.com/?trackid=1160638&format=mp32",
+                    "https://www.jamendo.com/track/1160638", "3.0", 46_000,
+                    listOf("chillout", "intro", "production"), "Breaking News Music", "https://www.jamendo.com/album/139387/breaking-news-music",
+                ),
+                seedAudio(
+                    "cdcb6b4c-7ad2-4610-aedb-4245046641bb", "luna music", "djsnake-snake auf harcore",
+                    "https://prod-1.storage.jamendo.com/?trackid=1342759&format=mp32",
+                    "https://www.jamendo.com/track/1342759", "3.0", 216_000,
+                    listOf("electronic", "hardcore", "techno"), "panorama", "https://www.jamendo.com/album/158592/panorama",
+                ),
+                seedAudio(
+                    "6eed02e7-56f3-4f33-9296-835590bf64dc", "Music For O To Shi Ku Kan again 音詩空間に感謝不尽", "Ambient Samurai - Ichiro NAKAGAWA",
+                    "https://prod-1.storage.jamendo.com/?trackid=1324664&format=mp32",
+                    "https://www.jamendo.com/track/1324664", "3.0", 144_000,
+                    listOf("ambient", "newage", "world"), "Nakagawa-Side at O To Shi Ku Kan 2 音詩空間2 2016/2/21", "https://www.jamendo.com/album/156919/nakagawa-side-at-o-to-shi-ku-kan-2-2-2016-2-21",
+                ),
+                seedAudio(
+                    "e4812054-c375-4e15-90d0-f42e9e6bf892", "House Music", "DJ Frankie Holmes",
+                    "https://prod-1.storage.jamendo.com/?trackid=1287214&format=mp32",
+                    "https://www.jamendo.com/track/1287214", "3.0", 186_000,
+                    listOf("electronic", "techno", "trance"), "Smoke Screen - Disc 2", "https://www.jamendo.com/album/153453/smoke-screen-disc-2",
+                ),
+                seedAudio(
+                    "4c0adf4e-bd60-4eef-bd1c-51905dfd5540", "Weekday - FREE MUSIC", "ANtarcticbreeze",
+                    "https://prod-1.storage.jamendo.com/?trackid=1210831&format=mp32",
+                    "https://www.jamendo.com/track/1210831", "3.0", 162_000,
+                    listOf("pop"), "MUSIC FOR FREE USE", "https://www.jamendo.com/album/145424/music-for-free-use",
+                ),
+                seedAudio(
+                    "b7caf850-fbc6-4347-8754-aca5b839991d", "SAVAPROD-Musical Brain(Original Music)", "SAVAPROD(Dubstep)",
+                    "https://prod-1.storage.jamendo.com/?trackid=1063801&format=mp32",
+                    "https://www.jamendo.com/track/1063801", "3.0", 257_000,
+                    emptyList(), "Dubstep Of Programming.", "https://www.jamendo.com/album/125678/dubstep-of-programming",
+                ),
+                seedAudio(
+                    "e65213cb-0b9c-45ca-9031-e13d75e87354", "Pulse of Life - FREE MUSIC", "ANtarcticbreeze",
+                    "https://prod-1.storage.jamendo.com/?trackid=1210828&format=mp32",
+                    "https://www.jamendo.com/track/1210828", "3.0", 172_000,
+                    listOf("punk", "rock"), "MUSIC FOR FREE USE", "https://www.jamendo.com/album/145424/music-for-free-use",
+                ),
+                seedAudio(
+                    "effc3e41-843b-4288-9379-fa49afc95fb4", "Trip Around The World - FREE MUSIC", "ANtarcticbreeze",
+                    "https://prod-1.storage.jamendo.com/?trackid=1210830&format=mp32",
+                    "https://www.jamendo.com/track/1210830", "3.0", 162_000,
+                    listOf("corporate", "pop"), "MUSIC FOR FREE USE", "https://www.jamendo.com/album/145424/music-for-free-use",
+                ),
+                seedAudio(
+                    "4f52b138-5c75-41d3-a0f7-895ee4f15a77", "House Music (Remix)", "DJ Frankie Holmes",
+                    "https://prod-1.storage.jamendo.com/?trackid=1287213&format=mp32",
+                    "https://www.jamendo.com/track/1287213", "3.0", 224_000,
+                    listOf("electronic", "techno", "trance"), "Smoke Screen - Disc 2", "https://www.jamendo.com/album/153453/smoke-screen-disc-2",
+                ),
+                seedAudio(
+                    "4f8921ed-e1d3-4ded-97c3-0d56e82babff", "Five4One - Music (Radio Edit)", "Five4One",
+                    "https://prod-1.storage.jamendo.com/?trackid=1436516&format=mp32",
+                    "https://www.jamendo.com/track/1436516", "3.0", 204_000,
+                    listOf("pop"), "Music", "https://www.jamendo.com/album/167284/music",
+                ),
+                seedAudio(
+                    "9bb1c048-3122-4806-ba7a-2b3caca4bc1c", "Yanis.S - The star in the music (Radio Edit)", "Yanis.S",
+                    "https://prod-1.storage.jamendo.com/?trackid=339248&format=mp32",
+                    "https://www.jamendo.com/track/339248", "2.0", 206_000,
+                    emptyList(), "Flash", "https://www.jamendo.com/album/44869/flash",
+                    "https://creativecommons.org/licenses/by/2.0/fr/",
                 ),
             ),
         )
@@ -118,6 +192,7 @@ class OpenverseCatalogDataSource(
             genres: List<String>,
             albumTitle: String,
             albumLandingUrl: String,
+            licenseUrl: String? = null,
         ) = OpenverseAudio(
             id = id,
             title = title,
@@ -126,7 +201,7 @@ class OpenverseCatalogDataSource(
             url = audioUrl,
             license = "by",
             licenseVersion = licenseVersion,
-            licenseUrl = "https://creativecommons.org/licenses/by/$licenseVersion/",
+            licenseUrl = licenseUrl ?: "https://creativecommons.org/licenses/by/$licenseVersion/",
             provider = "jamendo",
             category = "music",
             genres = genres,
@@ -214,7 +289,7 @@ internal fun openverseSeed(items: List<OpenverseAudio>): DemoCatalog.Seed {
     val playlists = listOf(
         PlaylistEntity(
             id = "pl_open_mix", name = "Открытый микс",
-            description = "Реальные CC-треки Openverse", trackIds = ids.take(8),
+            description = "Реальные CC-треки Openverse", trackIds = ids.take(12),
             isSystem = true, colorStart = 0xFFB8F2E6, colorEnd = 0xFF314B5C,
         ),
         PlaylistEntity(
@@ -261,13 +336,8 @@ private fun OpenverseAudio.toTrackEntity(): TrackEntity {
         albumId = albumId(),
         genre = genre,
         mood = mood,
-        // Openverse reports seconds; bundled seed values are already milliseconds.
-        // Accept both forms so API results and the offline seed have the same unit.
-        durationMs = when {
-            duration in 1L..86_400L -> duration * 1_000L
-            duration > 86_400L -> duration
-            else -> 30_000L
-        },
+        // Openverse audio durations are already expressed in milliseconds.
+        durationMs = if (duration > 0L) duration else 30_000L,
         streamUrl = url,
         audioAsset = "",
         lyrics = "",

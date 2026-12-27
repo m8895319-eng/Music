@@ -32,8 +32,8 @@ class OpenverseCatalogDataSourceTest {
                             licenseUrl = "https://creativecommons.org/licenses/by/4.0/",
                             category = "music",
                             genres = listOf("electronic"),
-                            // Openverse API durations are seconds, not milliseconds.
-                            duration = 123,
+                            // Openverse API durations are already milliseconds.
+                            duration = 46_000,
                             thumbnail = "https://example.com/art/real-1.jpg",
                             audioSet = OpenverseAudioSet("Real album", "https://example.com/album/real", "Real artist"),
                         ),
@@ -69,7 +69,7 @@ class OpenverseCatalogDataSourceTest {
             assertEquals("https://example.com/track/real-1", track.externalUrl)
             assertEquals("BY 4.0", track.license)
             assertEquals("https://example.com/art/real-1.jpg", track.coverUrl)
-            assertEquals(123_000, track.durationMs)
+            assertEquals(46_000, track.durationMs)
             assertEquals(1, seed.artists.size)
             assertEquals(1, seed.albums.size)
         }
@@ -78,8 +78,10 @@ class OpenverseCatalogDataSourceTest {
     @Test
     fun bundledSeedContainsRealPlayableEntries() {
         val seed = OpenverseCatalogDataSource.seed()
-        assertEquals(8, seed.tracks.size)
+        assertEquals(20, seed.tracks.size)
+        assertEquals(20, seed.tracks.map { it.id }.distinct().size)
         assertTrue(seed.tracks.all { it.source == "openverse" && it.streamUrl.isNotBlank() })
+        assertEquals(46_000, seed.tracks.single { it.id == "openverse_2d2669fa-2a8f-46e2-813d-033f27916f0c" }.durationMs)
         assertTrue(seed.tracks.all { it.attribution.isNotBlank() && it.license.isNotBlank() })
         assertTrue(seed.playlists.any { it.id == "pl_open_mix" })
     }

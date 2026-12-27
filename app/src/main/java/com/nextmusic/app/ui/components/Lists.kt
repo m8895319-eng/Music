@@ -68,8 +68,13 @@ fun TrackRow(
         modifier = Modifier
             .testTag("track_${track.id}")
             .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 3.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                if (isPlaying) MaterialTheme.colorScheme.primary.copy(alpha = 0.09f) else Color.Transparent,
+            )
             .clickable { onClick() }
-            .padding(horizontal = 20.dp, vertical = 7.dp),
+            .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.size(48.dp)) {

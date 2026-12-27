@@ -1,6 +1,7 @@
 <resources>
-    <color name="nm_background">#FF0B0B10</color>
-    <color name="nm_surface">#FF16161E</color>
-    <color name="nm_primary">#FF8B5CF6</color>
-    <color name="nm_accent">#FF22D3EE</color>
+    <color name="nm_background">#FF07090C</color>
+    <color name="nm_surface">#FF11151A</color>
+    <color name="nm_primary">#FFC7F464</color>
+    <color name="nm_accent">#FF9DE7E0</color>
+    <color name="ic_launcher_background">#FF0B0F12</color>
 </resources>

@@ -61,6 +61,19 @@ class NextMusicDeviceTest {
     }
 
     @Test
+    fun expandedOpenverseCatalogIsPersisted() {
+        val addedTrackId = "openverse_2d2669fa-2a8f-46e2-813d-033f27916f0c"
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            runBlocking {
+                repository().observeOpenverseTracks().first().any { it.id == addedTrackId }
+            }
+        }
+        val tracks = runBlocking { repository().observeOpenverseTracks().first() }
+        assertTrue(tracks.size >= 20)
+        assertTrue(tracks.any { it.id == addedTrackId && it.durationMs == 46_000L })
+    }
+
+    @Test
     fun demoTrackPlaysAndContinuesInBackground() {
         composeRule.onNodeWithTag("nav_library").performClick()
         composeRule.onNodeWithText("Демо-audio · тестовые сигналы").performScrollTo()
