@@ -1,7 +1,6 @@
 package com.nextmusic.app
 
 import android.Manifest
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
