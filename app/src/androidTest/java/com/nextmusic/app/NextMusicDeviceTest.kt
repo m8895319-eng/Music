@@ -20,7 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.junit.runners.model.RuleChain
+import org.junit.rules.RuleChain
 
 /** Runs on an emulator through .github/workflows/device-tests.yml. */
 @RunWith(AndroidJUnit4::class)
