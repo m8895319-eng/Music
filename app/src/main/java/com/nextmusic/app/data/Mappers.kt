@@ -10,6 +10,7 @@ fun TrackEntity.toDomain(): Track = Track(
     audioAsset = audioAsset, lyrics = lyrics, playCount = playCount,
     isExplicit = isExplicit, releaseDate = releaseDate,
     colorStart = colorStart, colorEnd = colorEnd,
+    sourceUrl = sourceUrl,
 )
 
 fun ArtistEntity.toDomain(): Artist = Artist(

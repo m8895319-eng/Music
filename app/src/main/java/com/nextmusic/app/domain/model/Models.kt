@@ -22,6 +22,7 @@ data class Track(
     val releaseDate: String = "",
     val colorStart: Long = 0xFF8B5CF6,
     val colorEnd: Long = 0xFF22D3EE,
+    val sourceUrl: String = "",
 )
 
 data class Artist(

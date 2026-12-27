@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.nextmusic.app.domain.model.AudioQuality
 import com.nextmusic.app.domain.model.ThemeMode
@@ -44,8 +43,6 @@ fun ProfileScreen(
     var editName by remember { mutableStateOf("") }
     var editNick by remember { mutableStateOf("") }
     var showAuth by remember { mutableStateOf(false) }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Локальный режим · данные хранятся на устройстве") }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
@@ -143,9 +140,14 @@ fun ProfileScreen(
                 Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { showAuth = true }, modifier = Modifier.fillMaxWidth()) { Text("Войти / регистрация") }
-                    OutlinedButton(onClick = { vm.syncLibrary { ok, message -> status = message } }, modifier = Modifier.fillMaxWidth()) { Text("Отправить библиотеку в облако") }
-                    OutlinedButton(onClick = { vm.restoreLibrary { ok, message -> status = message } }, modifier = Modifier.fillMaxWidth()) { Text("Восстановить библиотеку") }
+                    Button(onClick = { showAuth = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Войти через Google")
+                    }
+                    Text(
+                        "Локальный профиль остаётся доступен без облака.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -159,7 +161,7 @@ fun ProfileScreen(
         }
         item {
             Text(
-                "NEXT MUSIC · демо-каталог с royalty-free audio\nБез Firebase все функции работают локально.",
+                "NEXT MUSIC · демо-каталог и локальный профиль\nSpotify и Google Sign-In требуют отдельной настройки OAuth.",
                 Modifier.padding(20.dp), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -191,23 +193,25 @@ fun ProfileScreen(
     if (showAuth) {
         AlertDialog(
             onDismissRequest = { showAuth = false },
-            title = { Text("Firebase аккаунт") },
+            title = { Text("Вход через Google") },
             text = {
                 Column {
-                    Text("Для облака нужен google-services.json. Без него вход недоступен, локальный режим продолжит работать.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "Это только интерфейс. Для настоящего Google Sign-In нужен OAuth Android client ID и backend для проверки ID token.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Пароль") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                    TextButton(onClick = {
-                        vm.signIn(email.trim(), password) { ok, message -> status = message; if (ok) showAuth = false }
-                    }) { Text("Войти") }
-                    TextButton(onClick = {
-                        vm.register(email.trim(), password) { ok, message -> status = message; if (ok) showAuth = false }
-                    }) { Text("Создать аккаунт") }
+                    Text(
+                        "Подключённый Gmail в чате не используется для авторизации приложения.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             },
-            confirmButton = { TextButton(onClick = { showAuth = false }) { Text("Закрыть") } },
+            confirmButton = {
+                TextButton(onClick = { showAuth = false }) { Text("Понятно") }
+            },
         )
     }
 }

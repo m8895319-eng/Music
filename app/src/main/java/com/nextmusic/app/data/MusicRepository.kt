@@ -5,6 +5,7 @@ import android.util.Log
 import com.nextmusic.app.data.local.AppDatabase
 import com.nextmusic.app.data.local.entity.*
 import com.nextmusic.app.data.remote.DemoCatalog
+import com.nextmusic.app.data.remote.SpotifyCatalogDataSource
 import com.nextmusic.app.data.store.SettingsStore
 import com.nextmusic.app.domain.model.*
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,8 @@ class MusicRepository(
 
     private val _operationError = MutableStateFlow<String?>(null)
     val operationError: StateFlow<String?> = _operationError.asStateFlow()
+
+    private val spotifyCatalogDataSource by lazy { SpotifyCatalogDataSource.create() }
 
     fun reportCatalogError(error: Throwable) {
         _catalogError.value = error.message ?: "Не удалось загрузить каталог"
@@ -61,6 +64,33 @@ class MusicRepository(
             db.playlistDao().insertAll(seed.playlists)
         }
         _catalogError.value = null
+    }
+
+    /**
+     * Adds Spotify search results without removing the local demo catalog.
+     * The caller must obtain the OAuth token from a trusted backend; it is not
+     * persisted by the repository or written into the application bundle.
+     */
+    suspend fun loadSpotifyCatalog(query: String, accessToken: String) = withContext(Dispatchers.IO) {
+        if (query.isBlank()) {
+            _catalogError.value = "Введите поисковый запрос для Spotify"
+            return@withContext
+        }
+        if (accessToken.isBlank()) {
+            _catalogError.value = "Для Spotify нужен OAuth access token от trusted backend"
+            return@withContext
+        }
+        try {
+            val seed = spotifyCatalogDataSource.search(query, accessToken)
+            db.trackDao().insertAll(seed.tracks)
+            db.artistDao().insertAll(seed.artists)
+            db.albumDao().insertAll(seed.albums)
+            _catalogError.value = null
+        } catch (t: Throwable) {
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            reportCatalogError(t)
+            throw t
+        }
     }
 
     // ---------- Catalog flows ----------

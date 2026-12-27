@@ -72,7 +72,15 @@ app/build/outputs/apk/debug/app-debug.apk
 ./gradlew assembleRelease
 ```
 
-В sandbox нет JDK/Android SDK, поэтому Gradle-сборку здесь выполнить невозможно. Source project prepared for Android Studio; compilation and on-device checks must be run in Android Studio.
+Сборка и unit-тесты можно запустить через GitHub Actions workflow `.github/workflows/build-debug.yml` или локально с JDK 17 и Android SDK 34.
+
+## Spotify и Google Sign-In
+
+`SpotifyCatalogDataSource` загружает метаданные через Spotify Web API. OAuth access token передаётся вызывающей стороне и не сохраняется в APK. Демо-каталог остаётся fallback, поэтому приложение не теряет работоспособность без подключения.
+
+Spotify Web API не предоставляет полные audio-файлы стороннему плееру: в `streamUrl` может быть только 30-секундный preview. Полноценный стриминг требует официального Spotify Android SDK и подходящего Premium-аккаунта. Треки без preview помечаются unavailable плеером.
+
+Кнопка **Войти через Google** в профиле currently является только UI. Для настоящего входа нужен Google OAuth Android client ID и backend для проверки ID token; подключённый Gmail в чате не используется для авторизации приложения.
 
 ## Firebase (опционально)
 

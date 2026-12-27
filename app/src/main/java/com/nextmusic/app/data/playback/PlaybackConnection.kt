@@ -211,6 +211,15 @@ class PlaybackConnection(
     fun playTracks(tracks: List<Track>, startIndex: Int = 0, startPositionMs: Long = 0L) {
         if (tracks.isEmpty()) return
         val selectedIndex = startIndex.coerceIn(0, tracks.lastIndex)
+        val selectedTrack = tracks[selectedIndex]
+        if (selectedTrack.streamUrl.isBlank()) {
+            _error.value = if (selectedTrack.sourceUrl.contains("spotify", ignoreCase = true)) {
+                "У этого Spotify-трека нет audio preview. Полное воспроизведение требует официального Spotify SDK и Premium."
+            } else {
+                "Аудио для этого трека недоступно"
+            }
+            return
+        }
         _queue.value = tracks
         _currentIndex.value = selectedIndex
         val p = player()
