@@ -75,6 +75,27 @@ jobs:
           set -o pipefail
           ./gradlew :app:assembleDebugAndroidTest --no-daemon --stacktrace 2>&1 | tee device-test.log
 
+      - name: Save device compiler log for debugging
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, subprocess
+          repo = "m8895319-eng/Music"
+          branch = "arena/c599f0cc-music"
+          path = f"repos/{repo}/contents/device-gradle.log"
+          payload = {
+              "message": "Temporary device compiler log for CI debugging",
+              "content": base64.b64encode(open("device-test.log", "rb").read()).decode(),
+              "branch": branch,
+          }
+          existing = subprocess.run(["gh", "api", f"{path}?ref={branch}"], capture_output=True, text=True)
+          if existing.returncode == 0:
+              payload["sha"] = json.loads(existing.stdout)["sha"]
+          subprocess.run(["gh", "api", path, "-X", "PUT", "--input", "-"], input=json.dumps(payload), text=True, check=True)
+          PY
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
