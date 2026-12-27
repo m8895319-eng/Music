@@ -188,7 +188,7 @@ private val openverseColors = listOf(
 
 internal fun openverseSeed(items: List<OpenverseAudio>): DemoCatalog.Seed {
     val valid = items.filter {
-        it.id.isNotBlank() && it.title.isNotBlank() && it.url.isNotBlank() &&
+        it.id.isNotBlank() && it.title.isNotBlank() && it.url.isHttpUrl() &&
             it.license in setOf("cc0", "pdm", "by") &&
             (it.category.isBlank() || it.category.equals("music", ignoreCase = true))
     }
@@ -261,7 +261,13 @@ private fun OpenverseAudio.toTrackEntity(): TrackEntity {
         albumId = albumId(),
         genre = genre,
         mood = mood,
-        durationMs = if (duration > 0L) duration else 30_000L,
+        // Openverse reports seconds; bundled seed values are already milliseconds.
+        // Accept both forms so API results and the offline seed have the same unit.
+        durationMs = when {
+            duration in 1L..86_400L -> duration * 1_000L
+            duration > 86_400L -> duration
+            else -> 30_000L
+        },
         streamUrl = url,
         audioAsset = "",
         lyrics = "",
@@ -293,6 +299,11 @@ private fun OpenverseAudio.toArtistEntity(): ArtistEntity {
         imageUrl = thumbnail,
     )
 }
+
+private fun String.isHttpUrl(): Boolean = runCatching {
+    val uri = java.net.URI(this)
+    uri.scheme in setOf("http", "https") && !uri.host.isNullOrBlank()
+}.getOrDefault(false)
 
 private fun colorFor(genre: String?): Pair<Long, Long> {
     val value = genre.orEmpty().lowercase()

@@ -38,10 +38,7 @@ fun RadioScreen(
     val artistStations by vm.artistStations.collectAsState(initial = emptyList())
 
     fun play(tracks: List<Track>) {
-        val playable = tracks.filter { it.isPlayable }
-        if (playable.isEmpty()) return
-        playerVm.playTracks(playable)
-        nav.navigate("player")
+        if (playerVm.playTracks(tracks)) nav.navigate("player")
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {

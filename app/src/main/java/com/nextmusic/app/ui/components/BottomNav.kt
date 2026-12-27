@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 
 data class NavItem(
@@ -37,6 +38,7 @@ fun BottomBar(
         bottomNavItems.forEach { item ->
             val selected = item.route == selectedRoute
             NavigationBarItem(
+                modifier = Modifier.testTag("nav_${item.route}"),
                 selected = selected,
                 onClick = { onSelect(item.route) },
                 icon = { Icon(item.icon, contentDescription = item.label) },

@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nextmusic.app.domain.model.Playlist
@@ -76,12 +77,7 @@ fun LibraryScreen(
     }
 
     fun play(tracks: List<Track>, index: Int = 0) {
-        val playable = tracks.filter { it.isPlayable }
-        if (playable.isEmpty()) return
-        val selected = tracks.getOrNull(index)
-        val playableIndex = selected?.let { playable.indexOfFirst { track -> track.id == it.id } } ?: 0
-        playerVm.playTracks(playable, playableIndex.coerceAtLeast(0))
-        nav.navigate("player")
+        if (playerVm.playTracks(tracks, index)) nav.navigate("player")
     }
 
     val sortedPlaylists = if (sortByName) playlists.sortedBy { it.name.lowercase() } else playlists
@@ -99,7 +95,7 @@ fun LibraryScreen(
                 IconButton(onClick = { nav.navigate("import") }) {
                     Icon(Icons.Filled.SwapHoriz, contentDescription = "Перенести музыку", tint = MaterialTheme.colorScheme.primary)
                 }
-                IconButton(onClick = { openEditor() }) {
+                IconButton(onClick = { openEditor() }, modifier = Modifier.testTag("create_playlist")) {
                     Icon(Icons.Filled.Add, contentDescription = "Создать плейлист", tint = MaterialTheme.colorScheme.primary)
                 }
             }

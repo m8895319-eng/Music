@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nextmusic.app.domain.model.Album
@@ -29,10 +30,12 @@ fun formatDuration(ms: Long): String {
     return "%d:%02d".format(total / 60, total % 60)
 }
 
-private fun Track.subtitle(): String = when (source) {
+private fun Track.subtitle(): String = if (!isPlayable) {
+    "$artist · audio недоступен"
+} else when (source) {
     "demo" -> "$artist · демо-audio"
     "openverse" -> "$artist · Openverse CC"
-    "spotify" -> "$artist · Spotify"
+    "spotify" -> "$artist · Spotify preview"
     "local" -> "$artist · устройство"
     else -> artist
 }
@@ -63,6 +66,7 @@ fun TrackRow(
 ) {
     Row(
         modifier = Modifier
+            .testTag("track_${track.id}")
             .fillMaxWidth()
             .clickable { onClick() }
             .padding(horizontal = 20.dp, vertical = 7.dp),
@@ -104,7 +108,11 @@ fun TrackRow(
         if (trailing != null) {
             trailing.invoke()
         } else {
-            Text(formatDuration(track.durationMs), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            Text(
+                if (track.isPlayable) formatDuration(track.durationMs) else "—",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
         }
         if (onMore != null) {
             IconButton(onClick = onMore) { Icon(Icons.Filled.MoreVert, contentDescription = "more", tint = MaterialTheme.colorScheme.onSurfaceVariant) }

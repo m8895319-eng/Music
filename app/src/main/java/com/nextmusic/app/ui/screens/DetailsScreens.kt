@@ -126,8 +126,7 @@ fun PlaylistDetailScreen(
                 coverUrl = tracks.firstOrNull()?.coverUrl.orEmpty(),
                 onPlay = {
                     if (tracks.isNotEmpty()) {
-                        playerVm.playTracks(tracks)
-                        nav.navigate("player")
+                        if (playerVm.playTracks(tracks)) nav.navigate("player")
                     }
                 },
             )
@@ -138,8 +137,7 @@ fun PlaylistDetailScreen(
                 TrackRows(
                     tracks = tracks,
                     onTrackClick = { list, index ->
-                        playerVm.playTracks(list, index)
-                        nav.navigate("player")
+                        if (playerVm.playTracks(list, index)) nav.navigate("player")
                     },
                     onMore = if (playlist!!.isSystem) null else {
                         { track -> scope.launch { vm.removeFromPlaylist(id, track.id) } }
@@ -178,8 +176,7 @@ fun AlbumDetailScreen(
                 coverUrl = album!!.coverUrl,
                 onPlay = {
                     if (tracks.isNotEmpty()) {
-                        playerVm.playTracks(tracks)
-                        nav.navigate("player")
+                        if (playerVm.playTracks(tracks)) nav.navigate("player")
                     }
                 },
                 action = {
@@ -195,8 +192,7 @@ fun AlbumDetailScreen(
         }
         if (tracks.isNotEmpty()) item {
             TrackRows(tracks, onTrackClick = { list, index ->
-                playerVm.playTracks(list, index)
-                nav.navigate("player")
+                if (playerVm.playTracks(list, index)) nav.navigate("player")
             })
         }
     }
@@ -224,8 +220,7 @@ fun ArtistDetailScreen(
                 coverUrl = artist!!.imageUrl,
                 onPlay = {
                     if (tracks.isNotEmpty()) {
-                        playerVm.playTracks(tracks)
-                        nav.navigate("player")
+                        if (playerVm.playTracks(tracks)) nav.navigate("player")
                     }
                 },
                 action = {
@@ -241,8 +236,7 @@ fun ArtistDetailScreen(
         }
         if (tracks.isNotEmpty()) item {
             TrackRows(tracks, onTrackClick = { list, index ->
-                playerVm.playTracks(list, index)
-                nav.navigate("player")
+                if (playerVm.playTracks(list, index)) nav.navigate("player")
             })
         }
     }
@@ -268,8 +262,7 @@ fun GenreMoodScreen(
                 colorEnd = 0xFF0F172A,
                 onPlay = {
                     if (tracks.isNotEmpty()) {
-                        playerVm.playTracks(tracks)
-                        nav.navigate("player")
+                        if (playerVm.playTracks(tracks)) nav.navigate("player")
                     }
                 },
             )
@@ -277,8 +270,7 @@ fun GenreMoodScreen(
         if (tracks.isEmpty()) item { EmptyState("Здесь пока нет треков") }
         if (tracks.isNotEmpty()) item {
             TrackRows(tracks, onTrackClick = { list, index ->
-                playerVm.playTracks(list, index)
-                nav.navigate("player")
+                if (playerVm.playTracks(list, index)) nav.navigate("player")
             })
         }
     }
@@ -305,8 +297,7 @@ fun RadioStationScreen(
                 colorEnd = station!!.colorEnd,
                 onPlay = {
                     if (tracks.isNotEmpty()) {
-                        playerVm.playTracks(tracks)
-                        nav.navigate("player")
+                        if (playerVm.playTracks(tracks)) nav.navigate("player")
                     }
                 },
             )
@@ -314,8 +305,7 @@ fun RadioStationScreen(
         if (tracks.isEmpty() && station != null) item { EmptyState("Станция пока пуста") }
         if (tracks.isNotEmpty()) item {
             TrackRows(tracks, onTrackClick = { list, index ->
-                playerVm.playTracks(list, index)
-                nav.navigate("player")
+                if (playerVm.playTracks(list, index)) nav.navigate("player")
             })
         }
     }

@@ -230,8 +230,12 @@ class PlaybackConnection(
     }
 
     // ---------- Commands ----------
-    fun playTracks(tracks: List<Track>, startIndex: Int = 0, startPositionMs: Long = 0L) {
-        if (tracks.isEmpty()) return
+    /** Returns false when the requested track cannot be played, so the UI can stay put. */
+    fun playTracks(tracks: List<Track>, startIndex: Int = 0, startPositionMs: Long = 0L): Boolean {
+        if (tracks.isEmpty()) {
+            _error.value = "В этом подборе нет треков"
+            return false
+        }
         val requestedIndex = startIndex.coerceIn(0, tracks.lastIndex)
         val selectedTrack = tracks[requestedIndex]
         if (!selectedTrack.isPlayable) {
@@ -240,7 +244,7 @@ class PlaybackConnection(
             } else {
                 "Аудио для этого трека недоступно"
             }
-            return
+            return false
         }
         // Never put an empty URI into ExoPlayer. Metadata without audio stays
         // visible in search, but is skipped when constructing the queue.
@@ -252,7 +256,7 @@ class PlaybackConnection(
         val p = player()
         if (p == null) {
             pendingPlay = PendingPlay(playable, selectedIndex, startPositionMs.coerceAtLeast(0L))
-            return
+            return true
         }
         pendingPlay = null
         scope.launch {
@@ -269,6 +273,7 @@ class PlaybackConnection(
                 _error.value = t.message ?: "Не удалось запустить трек"
             }
         }
+        return true
     }
 
     /** Rebuilds the playlist while preserving the current track whenever possible. */

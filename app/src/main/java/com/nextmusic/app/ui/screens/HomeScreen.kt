@@ -46,12 +46,7 @@ fun HomeScreen(
     val openPlaylists = playlists.filter { it.id.startsWith("pl_open_") }
 
     fun play(tracks: List<Track>, index: Int = 0) {
-        val playable = tracks.filter { it.isPlayable }
-        if (playable.isEmpty()) return
-        val selected = tracks.getOrNull(index)
-        val playableIndex = selected?.let { playable.indexOfFirst { track -> track.id == it.id } } ?: 0
-        playerVm.playTracks(playable, playableIndex.coerceAtLeast(0))
-        nav.navigate("player")
+        if (playerVm.playTracks(tracks, index)) nav.navigate("player")
     }
 
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {

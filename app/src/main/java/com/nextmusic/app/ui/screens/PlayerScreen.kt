@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -160,7 +161,22 @@ fun PlayerScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     SourceBadge(track.source)
                     if (track.license.isNotBlank()) {
-                        Text(track.license, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            track.license,
+                            modifier = Modifier.clickable(enabled = track.licenseUrl.isNotBlank()) {
+                                openUrl(track.licenseUrl)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (track.licenseUrl.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (track.licenseUrl.isNotBlank()) {
+                            Icon(
+                                Icons.Filled.OpenInNew,
+                                contentDescription = "Открыть текст лицензии",
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                 }
                 if (track.attribution.isNotBlank()) {
@@ -195,13 +211,16 @@ fun PlayerScreen(
                     ControlButton(Icons.Filled.SkipPrevious, "назад", false, 32) { playerVm.previous() }
                     Box(
                         Modifier.size(72.dp).clip(CircleShape)
+                            .testTag("player_play_pause")
                             .background(MaterialTheme.colorScheme.primary)
                             .clickable { playerVm.togglePlayPause() },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = "play", tint = Color.White, modifier = Modifier.size(40.dp),
+                            contentDescription = if (isPlaying) "Пауза" else "Воспроизведение",
+                            tint = Color.White,
+                            modifier = Modifier.size(40.dp),
                         )
                     }
                     ControlButton(Icons.Filled.SkipNext, "вперёд", false, 32) { playerVm.next() }

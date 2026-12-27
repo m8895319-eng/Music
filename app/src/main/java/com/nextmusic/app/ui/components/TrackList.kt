@@ -115,11 +115,12 @@ fun TrackCarousel(
                 Spacer(Modifier.height(8.dp))
                 Text(track.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    when (track.source) {
-                        "demo" -> "${track.artist} · демо"
-                        "openverse" -> "${track.artist} · CC"
-                        "spotify" -> "${track.artist} · Spotify"
-                        "local" -> "${track.artist} · устройство"
+                    when {
+                        !track.isPlayable -> "${track.artist} · audio недоступен"
+                        track.source == "demo" -> "${track.artist} · демо"
+                        track.source == "openverse" -> "${track.artist} · CC"
+                        track.source == "spotify" -> "${track.artist} · Spotify preview"
+                        track.source == "local" -> "${track.artist} · устройство"
                         else -> track.artist
                     },
                     style = MaterialTheme.typography.bodyMedium,
