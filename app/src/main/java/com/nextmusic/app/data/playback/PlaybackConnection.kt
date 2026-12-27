@@ -2,6 +2,7 @@ package com.nextmusic.app.data.playback
 
 import android.app.Application
 import android.content.ComponentName
+import android.graphics.drawable.BitmapDrawable
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -15,6 +16,8 @@ import com.nextmusic.app.core.toPngBytes
 import com.nextmusic.app.data.MusicRepository
 import com.nextmusic.app.domain.model.RepeatMode
 import com.nextmusic.app.domain.model.Track
+import coil.imageLoader
+import coil.request.ImageRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Connects the UI to the shared Media3 [NextMusicPlaybackService]. */
 @OptIn(UnstableApi::class)
@@ -70,6 +74,7 @@ class PlaybackConnection(
     private var controller: MediaController? = null
     private var sleepJob: Job? = null
     private var pendingPlay: PendingPlay? = null
+    private var playRequestId: Long = 0L
     private var activeMediaId: String? = null
     private var activeStartedAt: Long = 0L
     private var activeAccumulatedMs: Long = 0L
@@ -190,10 +195,8 @@ class PlaybackConnection(
         }
     }
 
-    private fun Track.toMediaItem(): MediaItem {
-        val bitmap = createGradientBitmap(256, 256, colorStart, colorEnd)
-        val artwork = bitmap.toPngBytes()
-        bitmap.recycle()
+    private suspend fun Track.toMediaItem(): MediaItem {
+        val artwork = loadArtwork()
         val metadata = MediaMetadata.Builder()
             .setTitle(title)
             .setArtist(artist)
@@ -207,44 +210,70 @@ class PlaybackConnection(
             .build()
     }
 
+    private suspend fun Track.loadArtwork(): ByteArray = withContext(Dispatchers.IO) {
+        if (coverUrl.isNotBlank()) {
+            try {
+                val result = coil.imageLoader(app).execute(
+                    ImageRequest.Builder(app).data(coverUrl).build(),
+                )
+                val bitmap = (result.drawable as? BitmapDrawable)?.bitmap
+                if (bitmap != null) return@withContext bitmap.toPngBytes()
+            } catch (_: Exception) {
+                // The gradient fallback keeps playback and lock-screen controls usable.
+            }
+        }
+        val bitmap = createGradientBitmap(256, 256, colorStart, colorEnd)
+        val bytes = bitmap.toPngBytes()
+        bitmap.recycle()
+        bytes
+    }
+
     // ---------- Commands ----------
     fun playTracks(tracks: List<Track>, startIndex: Int = 0, startPositionMs: Long = 0L) {
         if (tracks.isEmpty()) return
-        val selectedIndex = startIndex.coerceIn(0, tracks.lastIndex)
-        val selectedTrack = tracks[selectedIndex]
-        if (selectedTrack.streamUrl.isBlank()) {
-            _error.value = if (selectedTrack.sourceUrl.contains("spotify", ignoreCase = true)) {
+        val requestedIndex = startIndex.coerceIn(0, tracks.lastIndex)
+        val selectedTrack = tracks[requestedIndex]
+        if (!selectedTrack.isPlayable) {
+            _error.value = if (selectedTrack.source == "spotify") {
                 "У этого Spotify-трека нет audio preview. Полное воспроизведение требует официального Spotify SDK и Premium."
             } else {
                 "Аудио для этого трека недоступно"
             }
             return
         }
-        _queue.value = tracks
+        // Never put an empty URI into ExoPlayer. Metadata without audio stays
+        // visible in search, but is skipped when constructing the queue.
+        val playable = tracks.filter { it.isPlayable }
+        val selectedIndex = playable.indexOfFirst { it.id == selectedTrack.id }.coerceAtLeast(0)
+        val requestId = ++playRequestId
+        _queue.value = playable
         _currentIndex.value = selectedIndex
         val p = player()
         if (p == null) {
-            pendingPlay = PendingPlay(tracks, selectedIndex, startPositionMs.coerceAtLeast(0L))
+            pendingPlay = PendingPlay(playable, selectedIndex, startPositionMs.coerceAtLeast(0L))
             return
         }
         pendingPlay = null
-        try {
-            val items = tracks.map { it.toMediaItem() }
-            p.setMediaItems(items, selectedIndex, startPositionMs.coerceAtLeast(0L))
-            p.prepare()
-            p.play()
-            startTrack(items[selectedIndex].mediaId)
-            _error.value = null
-        } catch (t: Throwable) {
-            _error.value = t.message ?: "Не удалось запустить трек"
+        scope.launch {
+            try {
+                val items = playable.map { it.toMediaItem() }
+                if (requestId != playRequestId) return@launch
+                p.setMediaItems(items, selectedIndex, startPositionMs.coerceAtLeast(0L))
+                p.prepare()
+                p.play()
+                startTrack(items[selectedIndex].mediaId)
+                _error.value = null
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                _error.value = t.message ?: "Не удалось запустить трек"
+            }
         }
     }
 
     /** Rebuilds the playlist while preserving the current track whenever possible. */
     private fun replaceQueue(tracks: List<Track>) {
-        val p = player()
-        if (p == null) {
-            _queue.value = tracks
+        val p = player() ?: run {
+            _queue.value = tracks.filter { it.isPlayable }
             return
         }
         if (tracks.isEmpty()) {
@@ -255,19 +284,34 @@ class PlaybackConnection(
             _isPlaying.value = false
             return
         }
+        val playable = tracks.filter { it.isPlayable }
+        if (playable.isEmpty()) {
+            _error.value = "В очереди нет доступного audio"
+            return
+        }
         val oldId = p.currentMediaItem?.mediaId
         val oldPosition = p.currentPosition
         val wasPlaying = p.playWhenReady
-        val newIndex = tracks.indexOfFirst { it.id == oldId }.let { if (it < 0) 0 else it }
-        val keepPosition = oldId != null && oldId in tracks.map { it.id }
-        val items = tracks.map { it.toMediaItem() }
-        _queue.value = tracks
-        p.setMediaItems(items, newIndex, if (keepPosition) oldPosition else 0L)
-        p.prepare()
+        val newIndex = playable.indexOfFirst { it.id == oldId }.let { if (it < 0) 0 else it }
+        val keepPosition = oldId != null && oldId in playable.map { it.id }
+        val requestId = ++playRequestId
+        _queue.value = playable
         _currentIndex.value = newIndex
-        if (wasPlaying) {
-            p.play()
-            startTrack(items[newIndex].mediaId)
+        scope.launch {
+            try {
+                val items = playable.map { it.toMediaItem() }
+                if (requestId != playRequestId) return@launch
+                p.setMediaItems(items, newIndex, if (keepPosition) oldPosition else 0L)
+                p.prepare()
+                _currentIndex.value = newIndex
+                if (wasPlaying) {
+                    p.play()
+                    startTrack(items[newIndex].mediaId)
+                }
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                _error.value = t.message ?: "Не удалось обновить очередь"
+            }
         }
     }
 
@@ -356,6 +400,7 @@ class PlaybackConnection(
     fun cancelSleepTimer() = setSleepTimer(null)
 
     fun release() {
+        playRequestId += 1
         finalizeActive()
         sleepJob?.cancel()
         pendingPlay = null

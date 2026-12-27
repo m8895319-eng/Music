@@ -41,6 +41,7 @@ fun NextMusicRoot() {
     val libraryVm: LibraryViewModel = viewModel(factory = factory)
     val radioVm: RadioViewModel = viewModel(factory = factory)
     val profileVm: ProfileViewModel = viewModel(factory = factory)
+    val importVm: ImportViewModel = viewModel(factory = factory)
     val playerVm: PlayerViewModel = viewModel(factory = factory)
 
     val themeMode by app.container.settingsStore.theme.collectAsState(initial = ThemeMode.DARK)
@@ -94,6 +95,7 @@ fun NextMusicRoot() {
                     composable("library") { LibraryScreen(navController, libraryVm, playerVm) }
                     composable("radio") { RadioScreen(navController, radioVm, playerVm) }
                     composable("profile") { ProfileScreen(navController, profileVm) }
+                    composable("import") { ImportScreen(navController, importVm) }
                     composable("player") { PlayerScreen(navController, playerVm) }
                     composable("playlist/{id}") { entry ->
                         PlaylistDetailScreen(navController, Uri.decode(entry.arguments?.getString("id") ?: ""), libraryVm, playerVm)

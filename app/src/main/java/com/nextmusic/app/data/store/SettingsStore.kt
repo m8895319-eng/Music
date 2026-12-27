@@ -23,6 +23,7 @@ class SettingsStore(private val context: android.content.Context) {
         val USER_NAME = stringPreferencesKey("user_name")
         val USER_NICK = stringPreferencesKey("user_nick")
         val SHOW_LYRICS = booleanPreferencesKey("show_lyrics")
+        val OPENVERSE_SYNC_AT = longPreferencesKey("openverse_sync_at")
 
         // A set cannot preserve search recency. Keep the old key only for migration.
         val SEARCH_HISTORY_LEGACY = stringSetPreferencesKey("search_history")
@@ -41,6 +42,7 @@ class SettingsStore(private val context: android.content.Context) {
     val userName: Flow<String> = context.dataStore.data.map { it[Keys.USER_NAME] ?: "" }
     val userNick: Flow<String> = context.dataStore.data.map { it[Keys.USER_NICK] ?: "" }
     val showLyrics: Flow<Boolean> = context.dataStore.data.map { it[Keys.SHOW_LYRICS] ?: false }
+    val openverseSyncAt: Flow<Long> = context.dataStore.data.map { it[Keys.OPENVERSE_SYNC_AT] ?: 0L }
     val searchHistory: Flow<List<String>> = context.dataStore.data.map { preferences ->
         readHistory(preferences)
     }
@@ -53,6 +55,7 @@ class SettingsStore(private val context: android.content.Context) {
     suspend fun setUserName(v: String) = edit { it[Keys.USER_NAME] = v }
     suspend fun setUserNick(v: String) = edit { it[Keys.USER_NICK] = v }
     suspend fun setShowLyrics(v: Boolean) = edit { it[Keys.SHOW_LYRICS] = v }
+    suspend fun setOpenverseSyncAt(value: Long) = edit { it[Keys.OPENVERSE_SYNC_AT] = value }
 
     suspend fun addSearch(query: String) {
         val value = query.trim()

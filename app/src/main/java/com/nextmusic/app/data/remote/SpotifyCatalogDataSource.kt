@@ -51,6 +51,7 @@ class SpotifyCatalogDataSource(
                     trackIds = albumTracks.map { spotifyId(it.id) },
                     colorStart = 0xFF1DB954,
                     colorEnd = 0xFF121212,
+                    coverUrl = album.images.firstOrNull()?.url.orEmpty(),
                 )
             }
 
@@ -82,7 +83,11 @@ class SpotifyCatalogDataSource(
             releaseDate = album.releaseDate.take(4),
             colorStart = 0xFF1DB954,
             colorEnd = 0xFF121212,
-            sourceUrl = externalUrls.spotify,
+            sourceUrl = previewUrl.orEmpty(),
+            source = "spotify",
+            coverUrl = album.images.firstOrNull()?.url.orEmpty(),
+            externalUrl = externalUrls.spotify,
+            attribution = "Метаданные Spotify · воспроизведение доступно только через официальный SDK или preview",
         )
     }
 
@@ -147,6 +152,11 @@ data class SpotifyAlbum(
     val name: String = "",
     val artists: List<SpotifyArtist> = emptyList(),
     @SerializedName("release_date") val releaseDate: String = "",
+    val images: List<SpotifyImage> = emptyList(),
+)
+
+data class SpotifyImage(
+    val url: String = "",
 )
 
 data class SpotifyExternalUrls(

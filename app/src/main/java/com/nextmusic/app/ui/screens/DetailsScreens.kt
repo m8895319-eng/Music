@@ -14,6 +14,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -54,32 +55,43 @@ private fun DetailHero(
     colorEnd: Long,
     onPlay: () -> Unit,
     action: @Composable (() -> Unit)? = null,
+    coverUrl: String = "",
 ) {
     Box(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(210.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(Brush.linearGradient(listOf(colorOf(colorStart), colorOf(colorEnd))))
-            .padding(22.dp),
+        Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(184.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(listOf(colorOf(colorStart).copy(alpha = 0.72f), Color(0xFF111316))))
+            .padding(18.dp),
     ) {
-        Column(Modifier.fillMaxSize()) {
-            Text(title, color = Color.White, style = MaterialTheme.typography.headlineMedium, maxLines = 2)
-            Spacer(Modifier.height(6.dp))
-            Text(subtitle, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium, maxLines = 2)
-            Spacer(Modifier.weight(1f))
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Button(
-                    onClick = onPlay,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF4C1D95)),
-                ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Слушать")
-                }
-                if (action != null) {
-                    Spacer(Modifier.width(8.dp))
-                    action()
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color = Color.White, style = MaterialTheme.typography.headlineSmall, maxLines = 2)
+                Spacer(Modifier.height(6.dp))
+                Text(subtitle, color = Color.White.copy(alpha = 0.76f), style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                Spacer(Modifier.weight(1f))
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Button(
+                        onClick = onPlay,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC7F464), contentColor = Color(0xFF11150A)),
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Слушать")
+                    }
+                    if (action != null) {
+                        Spacer(Modifier.width(8.dp))
+                        action()
+                    }
                 }
             }
+            Artwork(
+                url = coverUrl,
+                modifier = Modifier.size(112.dp),
+                shape = RoundedCornerShape(16.dp),
+                colorStart = colorStart,
+                colorEnd = colorEnd,
+                contentDescription = "Обложка: $title",
+            )
         }
     }
 }
@@ -95,6 +107,14 @@ fun PlaylistDetailScreen(
     val tracks by vm.playlistTracks(id).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val title = playlist?.name ?: "Плейлист"
+    fun moveTrack(index: Int, direction: Int) {
+        if (playlist?.isSystem != false || index !in tracks.indices) return
+        val destination = index + direction
+        if (destination !in tracks.indices) return
+        val ids = tracks.map { it.id }.toMutableList()
+        ids.add(destination, ids.removeAt(index))
+        scope.launch { vm.reorderPlaylist(id, ids) }
+    }
     DetailLayout(nav, title) {
         item {
             if (playlist == null) EmptyState("Плейлист не найден")
@@ -103,6 +123,7 @@ fun PlaylistDetailScreen(
                 subtitle = playlist!!.description.ifBlank { "${tracks.size} треков" },
                 colorStart = playlist!!.colorStart,
                 colorEnd = playlist!!.colorEnd,
+                coverUrl = tracks.firstOrNull()?.coverUrl.orEmpty(),
                 onPlay = {
                     if (tracks.isNotEmpty()) {
                         playerVm.playTracks(tracks)
@@ -120,8 +141,14 @@ fun PlaylistDetailScreen(
                         playerVm.playTracks(list, index)
                         nav.navigate("player")
                     },
-                    onMore = { track ->
-                        if (!playlist!!.isSystem) scope.launch { vm.removeFromPlaylist(id, track.id) }
+                    onMore = if (playlist!!.isSystem) null else {
+                        { track -> scope.launch { vm.removeFromPlaylist(id, track.id) } }
+                    },
+                    onMoveUp = if (playlist!!.isSystem) null else {
+                        { _, index -> moveTrack(index, -1) }
+                    },
+                    onMoveDown = if (playlist!!.isSystem) null else {
+                        { _, index -> moveTrack(index, 1) }
                     },
                 )
             }
@@ -145,9 +172,10 @@ fun AlbumDetailScreen(
             if (album == null) EmptyState("Альбом не найден")
             else DetailHero(
                 title = album!!.title,
-                subtitle = "${album!!.artist} · ${album!!.year}",
+                subtitle = "${album!!.artist} · ${if (album!!.year > 0) album!!.year.toString() else "Openverse · CC"}",
                 colorStart = album!!.colorStart,
                 colorEnd = album!!.colorEnd,
+                coverUrl = album!!.coverUrl,
                 onPlay = {
                     if (tracks.isNotEmpty()) {
                         playerVm.playTracks(tracks)
@@ -190,9 +218,10 @@ fun ArtistDetailScreen(
             if (artist == null) EmptyState("Исполнитель не найден")
             else DetailHero(
                 title = artist!!.name,
-                subtitle = "${artist!!.genre} · ${artist!!.monthlyListeners} слушателей",
+                subtitle = artist!!.genre + if (artist!!.monthlyListeners.isBlank()) "" else " · ${artist!!.monthlyListeners} слушателей",
                 colorStart = artist!!.colorStart,
                 colorEnd = artist!!.colorEnd,
+                coverUrl = artist!!.imageUrl,
                 onPlay = {
                     if (tracks.isNotEmpty()) {
                         playerVm.playTracks(tracks)
@@ -262,7 +291,8 @@ fun RadioStationScreen(
     vm: RadioViewModel,
     playerVm: PlayerViewModel,
 ) {
-    val station = remember(id) { vm.stations.firstOrNull { it.id == id } }
+    val artistStations by vm.artistStations.collectAsState(initial = emptyList())
+    val station = remember(id, artistStations) { (vm.stations + artistStations).firstOrNull { it.id == id } }
     val flow = remember(station) { station?.let { vm.tracksFor(it) } ?: flowOf(emptyList<Track>()) }
     val tracks by flow.collectAsState(initial = emptyList())
     DetailLayout(nav, station?.title ?: "Станция") {

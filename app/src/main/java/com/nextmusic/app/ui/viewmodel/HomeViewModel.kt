@@ -1,9 +1,12 @@
 package com.nextmusic.app.ui.viewmodel
 
 import android.app.Application
+import androidx.lifecycle.viewModelScope
 import com.nextmusic.app.data.AppContainer
 import com.nextmusic.app.domain.model.Track
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 
 class HomeViewModel(application: Application, container: AppContainer) :
     NmViewModel(application, container) {
@@ -19,7 +22,8 @@ class HomeViewModel(application: Application, container: AppContainer) :
             }
         }
 
-    val allTracks = repository.observeTracks()
+    val allTracks = repository.observeCatalogTracks()
+    val demoTracks = repository.observeDemoTracks()
     val catalogError = repository.catalogError
     val forYou = repository.forYou()
     val dailyMix = repository.dailyMix()
@@ -27,12 +31,18 @@ class HomeViewModel(application: Application, container: AppContainer) :
     val recommended = repository.recommended()
     val newReleases = repository.newReleases()
     val popularNow = repository.popularNow()
-    val artists = repository.observeArtists()
-    val albums = repository.observeAlbums()
+    val artists = repository.observeCatalogArtists()
+    val albums = repository.observeCatalogAlbums()
     val playlists = repository.observePlaylists()
 
-    val moods = flowOf(listOf("energetic", "chill", "happy", "relax", "focus", "sad"))
-    val genres = flowOf(listOf("Electronic", "Synthwave", "Lo-fi", "Pop", "Hip-Hop", "Ambient", "Rock", "Jazz"))
+    val moods = flowOf(listOf("relax", "happy", "energetic", "neutral"))
+    val genres = repository.observeCatalogTracks().map { tracks ->
+        tracks.map { it.genre }.distinct().sorted().take(8)
+    }
+
+    fun refreshCatalog() {
+        viewModelScope.launch(Dispatchers.IO) { repository.refreshOpenverseCatalog(force = true) }
+    }
 
     fun tracksByMood(mood: String) = repository.byMood(mood)
     fun tracksByGenre(genre: String) = repository.byGenre(genre)

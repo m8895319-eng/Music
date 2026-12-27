@@ -1,10 +1,10 @@
 package com.nextmusic.app.ui.screens
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -17,7 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.nextmusic.app.domain.model.AudioQuality
 import com.nextmusic.app.domain.model.ThemeMode
 import com.nextmusic.app.ui.components.*
 import com.nextmusic.app.ui.viewmodel.ProfileViewModel
@@ -30,9 +29,7 @@ fun ProfileScreen(
     val displayName by vm.displayName.collectAsState()
     val nickName by vm.nickName.collectAsState()
     val theme by vm.theme.collectAsState()
-    val quality by vm.quality.collectAsState()
     val volume by vm.volume.collectAsState()
-    val showLyrics by vm.showLyrics.collectAsState()
     val stats by vm.stats.collectAsState()
     val favoriteArtists by vm.favoriteArtists.collectAsState()
     val favoriteGenres by vm.favoriteGenres.collectAsState()
@@ -43,31 +40,36 @@ fun ProfileScreen(
     var editName by remember { mutableStateOf("") }
     var editNick by remember { mutableStateOf("") }
     var showAuth by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Локальный режим · данные хранятся на устройстве") }
+
+    fun openEditor() {
+        editName = displayName.ifBlank { "Гость" }
+        editNick = nickName.ifBlank { "@guest" }
+        editProfile = true
+    }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
         item {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    Modifier.size(104.dp).clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFF22D3EE))))
-                        .clickable { editName = displayName.ifBlank { "Гость" }; editNick = nickName.ifBlank { "@guest" }; editProfile = true },
+                    Modifier.size(88.dp).clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(Color(0xFFC7F464), Color(0xFF314B5C))))
+                        .clickable { openEditor() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         (displayName.ifBlank { "Г" }).first().uppercase(),
-                        color = Color.White, style = MaterialTheme.typography.headlineMedium,
+                        color = Color(0xFF11150A), style = MaterialTheme.typography.headlineMedium,
                     )
                 }
-                Spacer(Modifier.height(12.dp))
-                Text(displayName.ifBlank { "Гость" }, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+                Spacer(Modifier.height(10.dp))
+                Text(displayName.ifBlank { "Гость" }, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
                 Text(nickName.ifBlank { "@guest" }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = { editName = displayName; editNick = nickName; editProfile = true }) { Text("Редактировать профиль") }
+                TextButton(onClick = { openEditor() }) { Text("Редактировать профиль") }
             }
         }
 
         item {
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatCard("Треки", stats.first.toString(), Modifier.weight(1f))
                 StatCard("Минуты", stats.second.toString(), Modifier.weight(1f))
                 StatCard("Лайки", likedCount.toString(), Modifier.weight(1f))
@@ -75,26 +77,47 @@ fun ProfileScreen(
             }
         }
 
-        item { SectionHeader("Любимые жанры") }
         item {
-            if (favoriteGenres.isEmpty()) Text("Оценивайте треки, чтобы увидеть предпочтения", Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            else LazyGenreRow(favoriteGenres) { genre -> nav.navigate("genre/$genre") }
+            Button(
+                onClick = { nav.navigate("import") },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+            ) {
+                Icon(Icons.Filled.SwapHoriz, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Перенести музыку")
+            }
         }
 
-        item { SectionHeader("Любимые исполнители") }
-        item {
-            if (favoriteArtists.isEmpty()) EmptyState("Пока нет избранных исполнителей")
-            else HorizontalCarousel {
-                favoriteArtists.forEach { artist -> item { ArtistCard(artist, onClick = { nav.navigate("artist/${artist.id}") }) } }
+        if (favoriteGenres.isNotEmpty()) {
+            item { SectionHeader("Любимые жанры") }
+            item {
+                androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.foundation.lazy.items(favoriteGenres) { genre ->
+                        Chip(genre, onClick = { nav.navigate("genre/${Uri.encode(genre)}") })
+                    }
+                }
+            }
+        }
+
+        if (favoriteArtists.isNotEmpty()) {
+            item { SectionHeader("Любимые исполнители") }
+            item {
+                HorizontalCarousel {
+                    favoriteArtists.forEach { artist -> item { ArtistCard(artist, onClick = { nav.navigate("artist/${artist.id}") }) } }
+                }
             }
         }
 
         item { SectionHeader("Оформление") }
         item {
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemeMode.values().forEach { mode ->
+            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeMode.entries.forEach { mode ->
                     Chip(
-                        text = when (mode) { ThemeMode.DARK -> "Тёмная"; ThemeMode.LIGHT -> "Светлая"; ThemeMode.SYSTEM -> "Системная" },
+                        text = when (mode) {
+                            ThemeMode.DARK -> "Тёмная"
+                            ThemeMode.LIGHT -> "Светлая"
+                            ThemeMode.SYSTEM -> "Системная"
+                        },
                         selected = theme == mode,
                         onClick = { vm.setTheme(mode) },
                     )
@@ -102,17 +125,8 @@ fun ProfileScreen(
             }
         }
 
-        item { SectionHeader("Качество звука") }
         item {
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AudioQuality.values().forEach { value ->
-                    Chip(value.name, selected = quality == value, onClick = { vm.setQuality(value) })
-                }
-            }
-        }
-
-        item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.VolumeUp, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Slider(
                     value = volume,
@@ -124,45 +138,32 @@ fun ProfileScreen(
             }
         }
 
+        item { SectionHeader("Аккаунт и данные") }
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Показывать текст песни", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                    Text("Только для доступных licensed sources", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                Text(
+                    "Локальный гостевой профиль · данные хранятся на устройстве",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                Button(onClick = { showAuth = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Google Sign-In · информация")
                 }
-                Switch(checked = showLyrics, onCheckedChange = { vm.setShowLyrics(it) })
-            }
-        }
-
-        item { SectionHeader("Облако и аккаунт") }
-        item {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(8.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { showAuth = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Войти через Google")
-                    }
-                    Text(
-                        "Локальный профиль остаётся доступен без облака.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                TextButton(onClick = {
+                    vm.signOut()
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.Logout, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Сбросить локальный профиль")
                 }
-            }
-        }
-
-        item {
-            TextButton(onClick = { vm.signOut(); status = "Локальный профиль сброшен" }, modifier = Modifier.padding(horizontal = 16.dp)) {
-                Icon(Icons.Filled.Logout, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Выйти / сбросить профиль")
             }
         }
         item {
             Text(
-                "NEXT MUSIC · демо-каталог и локальный профиль\nSpotify и Google Sign-In требуют отдельной настройки OAuth.",
-                Modifier.padding(20.dp), style = MaterialTheme.typography.labelSmall,
+                "NEXT MUSIC использует Openverse API для открытого каталога.\nSpotify требует OAuth; Google Sign-In требует отдельной настройки OAuth и backend.",
+                Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -193,25 +194,23 @@ fun ProfileScreen(
     if (showAuth) {
         AlertDialog(
             onDismissRequest = { showAuth = false },
-            title = { Text("Вход через Google") },
+            title = { Text("Google Sign-In") },
             text = {
                 Column {
                     Text(
-                        "Это только интерфейс. Для настоящего Google Sign-In нужен OAuth Android client ID и backend для проверки ID token.",
+                        "Это только интерфейс. Для настоящего входа нужен OAuth Android client ID и backend для проверки ID token. Firebase не настроен.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "Подключённый Gmail в чате не используется для авторизации приложения.",
+                        "Гостевой профиль и локальная библиотека остаются доступны.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             },
-            confirmButton = {
-                TextButton(onClick = { showAuth = false }) { Text("Понятно") }
-            },
+            confirmButton = { TextButton(onClick = { showAuth = false }) { Text("Понятно") } },
         )
     }
 }
@@ -219,18 +218,11 @@ fun ProfileScreen(
 @Composable
 private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(16.dp))
+        modifier.clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .padding(12.dp),
+            .padding(10.dp),
     ) {
         Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun LazyGenreRow(values: List<String>, onClick: (String) -> Unit) {
-    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(values) { value -> Chip(value, onClick = { onClick(value) }) }
     }
 }

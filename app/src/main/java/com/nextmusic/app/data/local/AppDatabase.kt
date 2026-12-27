@@ -19,7 +19,7 @@ import com.nextmusic.app.data.local.entity.*
         PlayHistoryEntity::class,
         DownloadEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -41,6 +41,27 @@ abstract class AppDatabase : RoomDatabase() {
                 database.execSQL(
                     "ALTER TABLE tracks ADD COLUMN sourceUrl TEXT NOT NULL DEFAULT ''"
                 )
+            }
+        }
+
+        /** Adds source metadata and artwork while preserving all user data. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE tracks ADD COLUMN source TEXT NOT NULL DEFAULT 'demo'")
+                database.execSQL("UPDATE tracks SET source = 'spotify' WHERE id LIKE 'spotify_%'")
+                database.execSQL("UPDATE tracks SET source = 'openverse' WHERE id LIKE 'openverse_%'")
+                database.execSQL("ALTER TABLE tracks ADD COLUMN coverUrl TEXT NOT NULL DEFAULT ''")
+                database.execSQL("ALTER TABLE tracks ADD COLUMN externalUrl TEXT NOT NULL DEFAULT ''")
+                database.execSQL("ALTER TABLE tracks ADD COLUMN attribution TEXT NOT NULL DEFAULT ''")
+                database.execSQL("ALTER TABLE tracks ADD COLUMN license TEXT NOT NULL DEFAULT ''")
+                database.execSQL("ALTER TABLE tracks ADD COLUMN licenseUrl TEXT NOT NULL DEFAULT ''")
+                database.execSQL(
+                    "UPDATE tracks SET externalUrl = sourceUrl, sourceUrl = streamUrl " +
+                        "WHERE source = 'spotify' AND sourceUrl LIKE 'https://open.spotify.com/%'"
+                )
+                database.execSQL("ALTER TABLE artists ADD COLUMN imageUrl TEXT NOT NULL DEFAULT ''")
+                database.execSQL("ALTER TABLE albums ADD COLUMN coverUrl TEXT NOT NULL DEFAULT ''")
+                database.execSQL("ALTER TABLE playlists ADD COLUMN coverUrl TEXT NOT NULL DEFAULT ''")
             }
         }
     }

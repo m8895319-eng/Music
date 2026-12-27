@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -25,16 +24,23 @@ import com.nextmusic.app.domain.model.Playlist
 import com.nextmusic.app.domain.model.Track
 
 fun formatDuration(ms: Long): String {
+    if (ms <= 0L) return "—"
     val total = (ms / 1000).toInt()
-    val m = total / 60
-    val s = total % 60
-    return "%d:%02d".format(m, s)
+    return "%d:%02d".format(total / 60, total % 60)
+}
+
+private fun Track.subtitle(): String = when (source) {
+    "demo" -> "$artist · демо-audio"
+    "openverse" -> "$artist · Openverse CC"
+    "spotify" -> "$artist · Spotify"
+    "local" -> "$artist · устройство"
+    else -> artist
 }
 
 @Composable
 fun HorizontalCarousel(
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp),
     content: LazyListScope.() -> Unit,
 ) {
     LazyRow(
@@ -59,22 +65,19 @@ fun TrackRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(52.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Brush.linearGradient(listOf(colorOf(track.colorStart), colorOf(track.colorEnd)))),
-            contentAlignment = Alignment.Center,
-        ) {
+        Box(modifier = Modifier.size(48.dp)) {
+            TrackArtwork(track, Modifier.fillMaxSize(), RoundedCornerShape(12.dp))
             if (isPlaying) {
-                Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = Color.White)
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = Color.White)
+                }
             } else if (index != null) {
-                Text("%02d".format(index), color = Color.White, style = MaterialTheme.typography.labelLarge)
-            } else {
-                Icon(Icons.Filled.MusicNote, contentDescription = null, tint = Color.White)
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                    Text("%02d".format(index), color = Color.White, style = MaterialTheme.typography.labelSmall)
+                }
             }
         }
         Spacer(Modifier.width(12.dp))
@@ -85,7 +88,7 @@ fun TrackRow(
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
-                track.artist, style = MaterialTheme.typography.bodyMedium,
+                track.subtitle(), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -116,14 +119,15 @@ fun PlaylistCard(
     modifier: Modifier = Modifier,
 ) {
     NmCard(modifier = modifier, colorStart = playlist.colorStart, colorEnd = playlist.colorEnd, onClick = onClick) {
-        GradientCover(
-            playlist.colorStart, playlist.colorEnd,
+        Artwork(
+            url = playlist.coverUrl,
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-            shape = RoundedCornerShape(14.dp),
-        ) {
-            Icon(Icons.Filled.QueueMusic, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
-        }
-        Spacer(Modifier.height(10.dp))
+            shape = RoundedCornerShape(12.dp),
+            colorStart = playlist.colorStart,
+            colorEnd = playlist.colorEnd,
+            contentDescription = "Обложка плейлиста ${playlist.name}",
+        )
+        Spacer(Modifier.height(9.dp))
         Text(playlist.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(playlist.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
@@ -136,21 +140,21 @@ fun ArtistCard(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .width(130.dp)
-            .clickable { onClick() },
+        modifier = modifier.width(124.dp).clickable { onClick() },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        GradientCover(
-            artist.colorStart, artist.colorEnd,
-            modifier = Modifier.size(120.dp),
-            shape = RoundedCornerShape(60.dp),
-        ) {
-            Text(artist.name.firstOrNull()?.toString() ?: "?", color = Color.White, style = MaterialTheme.typography.headlineMedium)
-        }
+        Artwork(
+            url = artist.imageUrl,
+            modifier = Modifier.size(112.dp),
+            shape = RoundedCornerShape(56.dp),
+            colorStart = artist.colorStart,
+            colorEnd = artist.colorEnd,
+            contentDescription = "Исполнитель ${artist.name}",
+        )
         Spacer(Modifier.height(8.dp))
         Text(artist.name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("${artist.monthlyListeners} слуш.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        val subtitle = artist.monthlyListeners.ifBlank { artist.genre }
+        if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
 
@@ -161,14 +165,15 @@ fun AlbumCard(
     modifier: Modifier = Modifier,
 ) {
     NmCard(modifier = modifier, colorStart = album.colorStart, colorEnd = album.colorEnd, onClick = onClick) {
-        GradientCover(
-            album.colorStart, album.colorEnd,
+        Artwork(
+            url = album.coverUrl,
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-            shape = RoundedCornerShape(14.dp),
-        ) {
-            Icon(Icons.Filled.Album, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
-        }
-        Spacer(Modifier.height(10.dp))
+            shape = RoundedCornerShape(12.dp),
+            colorStart = album.colorStart,
+            colorEnd = album.colorEnd,
+            contentDescription = "Обложка альбома ${album.title}",
+        )
+        Spacer(Modifier.height(9.dp))
         Text(album.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(album.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -185,19 +190,17 @@ fun SquareTile(
 ) {
     Column(
         modifier = Modifier
-            .width(160.dp)
+            .width(148.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surface)
             .clickable { onClick() }
-            .padding(12.dp),
+            .padding(10.dp),
     ) {
-        GradientCover(colorStart, colorEnd, modifier = Modifier.fillMaxWidth().aspectRatio(1.6f), shape = RoundedCornerShape(14.dp)) {
-            icon?.let { Icon(it, contentDescription = null, tint = Color.White, modifier = Modifier.size(36.dp)) }
+        GradientCover(colorStart, colorEnd, modifier = Modifier.fillMaxWidth().aspectRatio(1.6f), shape = RoundedCornerShape(12.dp)) {
+            icon?.let { Icon(it, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp)) }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(9.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (subtitle.isNotEmpty()) {
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

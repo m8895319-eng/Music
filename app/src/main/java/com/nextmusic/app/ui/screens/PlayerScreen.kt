@@ -1,5 +1,7 @@
 package com.nextmusic.app.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -17,7 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -29,8 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import com.nextmusic.app.domain.model.RepeatMode
 import com.nextmusic.app.domain.model.Track
-import com.nextmusic.app.ui.components.colorOf
-import com.nextmusic.app.ui.components.rememberProgress
+import com.nextmusic.app.ui.components.*
 import com.nextmusic.app.ui.viewmodel.PlayerViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -62,6 +63,16 @@ fun PlayerScreen(
 
     val (pos, dur) = rememberProgress(player)
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    fun openUrl(url: String) {
+        if (url.isBlank()) return
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }.onFailure {
+            android.widget.Toast.makeText(context, "Не удалось открыть ссылку", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
 
     if (track == null) {
         Box(
@@ -111,7 +122,7 @@ fun PlayerScreen(
                 Spacer(Modifier.height(16.dp))
                 BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     val coverSize = minOf(maxWidth, 420.dp)
-                    RotatingCover(track, isPlaying, Modifier.size(coverSize))
+                    PlayerCover(track, isPlaying, Modifier.size(coverSize))
                 }
                 Spacer(Modifier.height(28.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -129,15 +140,37 @@ fun PlayerScreen(
                     }) {
                         Icon(Icons.Filled.Favorite, contentDescription = "нравится", tint = if (liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    IconButton(onClick = {
-                        if (track != null) scope.launch { playerVm.toggleDownload(track) }
-                    }) {
-                        Icon(
-                            if (downloaded) Icons.Filled.DownloadDone else Icons.Filled.Download,
-                            contentDescription = "офлайн",
-                            tint = if (downloaded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    if (track.externalUrl.isNotBlank()) {
+                        IconButton(onClick = { openUrl(track.externalUrl) }) {
+                            Icon(Icons.Filled.OpenInNew, contentDescription = "Открыть оригинал", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
+                    if (track.source == "demo" || track.source == "local") {
+                        IconButton(onClick = {
+                            scope.launch { playerVm.toggleDownload(track) }
+                        }) {
+                            Icon(
+                                if (downloaded) Icons.Filled.DownloadDone else Icons.Filled.Download,
+                                contentDescription = "офлайн",
+                                tint = if (downloaded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SourceBadge(track.source)
+                    if (track.license.isNotBlank()) {
+                        Text(track.license, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (track.attribution.isNotBlank()) {
+                    Text(
+                        track.attribution,
+                        Modifier.padding(top = 6.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 3,
+                    )
                 }
 
                 Spacer(Modifier.height(12.dp))
@@ -223,30 +256,31 @@ fun PlayerScreen(
 }
 
 @Composable
-private fun RotatingCover(track: Track, isPlaying: Boolean, modifier: Modifier = Modifier) {
-    var angle by remember { mutableStateOf(0f) }
-    LaunchedEffect(isPlaying, track.id) {
-        if (!isPlaying) return@LaunchedEffect
-        var last = System.currentTimeMillis()
-        while (isPlaying) {
-            val now = System.currentTimeMillis()
-            angle += (now - last) / 1000f * 12f
-            last = now
-            delay(16)
+private fun PlayerCover(track: Track, isPlaying: Boolean, modifier: Modifier = Modifier) {
+    val scale by animateFloatAsState(
+        targetValue = if (isPlaying) 1.025f else 1f,
+        label = "cover-scale",
+    )
+    Box(modifier.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }, contentAlignment = Alignment.Center) {
+        TrackArtwork(
+            track = track,
+            modifier = Modifier.fillMaxSize(),
+            shape = RoundedCornerShape(24.dp),
+        )
+        if (isPlaying) {
+            Box(
+                Modifier.align(Alignment.BottomEnd).padding(14.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
+                    .padding(8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Filled.GraphicEq, contentDescription = "Воспроизведение", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+            }
         }
-    }
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .clip(RoundedCornerShape(24.dp))
-                .background(Brush.linearGradient(listOf(colorOf(track.colorStart), colorOf(track.colorEnd))))
-                .rotate(angle),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Filled.Album, contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(120.dp))
-        }
-        Box(Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.background)) {}
     }
 }
 

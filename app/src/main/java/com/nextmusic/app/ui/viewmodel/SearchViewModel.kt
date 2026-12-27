@@ -5,10 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.nextmusic.app.data.AppContainer
 import com.nextmusic.app.domain.model.SearchResult
 import com.nextmusic.app.domain.model.Track
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.MutableStateFlow
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModel(application: Application, container: AppContainer) :
@@ -16,6 +17,7 @@ class SearchViewModel(application: Application, container: AppContainer) :
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
+    private val _request = MutableStateFlow(0L)
 
     private val _searching = MutableStateFlow(false)
     val searching: StateFlow<Boolean> = _searching.asStateFlow()
@@ -26,10 +28,10 @@ class SearchViewModel(application: Application, container: AppContainer) :
     val recentSearches: StateFlow<List<String>> = settings.searchHistory
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val popularSearches = flowOf(listOf("NOVA ECHO", "Lumen Void", "energetic", "Jazz", "Ambient", "Hip-Hop"))
+    val popularSearches = flowOf(listOf("Electronic", "Pop", "Jazz", "Ambient", "Rock", "Reggae"))
 
-    val results: StateFlow<SearchResult> = _query
-        .debounce(200)
+    val results: StateFlow<SearchResult> = combine(_query, _request) { query, _ -> query }
+        .debounce(450)
         .flatMapLatest { q ->
             if (q.isBlank()) {
                 _searching.value = false
@@ -38,11 +40,20 @@ class SearchViewModel(application: Application, container: AppContainer) :
             } else {
                 _searching.value = true
                 _searchError.value = null
-                repository.search(q)
-                    .catch { error ->
-                        _searchError.value = error.message ?: "Поиск временно недоступен"
-                        emit(SearchResult())
+                flow {
+                    // Local results are useful even when the network is unavailable.
+                    emit(repository.search(q).first())
+                    if (q.trim().length >= 2) {
+                        try {
+                            repository.searchOpenverse(q)
+                            emit(repository.search(q).first())
+                        } catch (t: Throwable) {
+                            if (t is CancellationException) throw t
+                            _searchError.value = t.message ?: "Openverse временно недоступен"
+                            emit(repository.search(q).first())
+                        }
                     }
+                }.flowOn(Dispatchers.IO)
                     .onCompletion {
                         if (_query.value == q) _searching.value = false
                     }
@@ -64,6 +75,7 @@ class SearchViewModel(application: Application, container: AppContainer) :
         val value = q.trim()
         if (value.isNotEmpty()) viewModelScope.launch { settings.addSearch(value) }
         setQuery(value)
+        _request.value += 1
     }
 
     fun clearQuery() {

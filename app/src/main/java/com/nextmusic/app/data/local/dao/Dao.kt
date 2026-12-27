@@ -18,6 +18,9 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE id = :id")
     suspend fun getById(id: String): TrackEntity?
 
+    @Query("SELECT * FROM tracks WHERE source = :source")
+    suspend fun getBySource(source: String): List<TrackEntity>
+
     @Query("SELECT * FROM tracks WHERE id = :id")
     fun observeById(id: String): Flow<TrackEntity?>
 

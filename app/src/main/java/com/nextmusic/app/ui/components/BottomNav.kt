@@ -1,9 +1,9 @@
 package com.nextmusic.app.ui.components
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material3.*
@@ -20,8 +20,8 @@ data class NavItem(
 val bottomNavItems = listOf(
     NavItem("home", "Главная", Icons.Filled.Home),
     NavItem("search", "Поиск", Icons.Filled.Search),
-    NavItem("library", "Моя музыка", Icons.Filled.LibraryMusic),
-    NavItem("radio", "Радио / Миксы", Icons.Filled.Radio),
+    NavItem("library", "Библиотека", Icons.Filled.LibraryMusic),
+    NavItem("radio", "Открытия", Icons.Filled.Explore),
     NavItem("profile", "Профиль", Icons.Filled.Person),
 )
 

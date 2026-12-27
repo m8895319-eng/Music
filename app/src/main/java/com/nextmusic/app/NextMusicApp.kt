@@ -21,6 +21,8 @@ class NextMusicApp : Application() {
         appScope.launch(Dispatchers.IO) {
             runCatching { container.repository.seedIfNeeded() }
                 .onFailure { container.repository.reportCatalogError(it) }
+            // One throttled refresh per day; the bundled Openverse seed remains usable offline.
+            container.repository.refreshOpenverseCatalog()
         }
     }
 }

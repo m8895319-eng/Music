@@ -25,6 +25,8 @@ class NmViewModelFactory(
                 ProfileViewModel(app, container) as T
             modelClass.isAssignableFrom(PlayerViewModel::class.java) ->
                 PlayerViewModel(app, container) as T
+            modelClass.isAssignableFrom(ImportViewModel::class.java) ->
+                ImportViewModel(app, container) as T
             else -> throw IllegalArgumentException("Unknown ViewModel: ${modelClass.name}")
         }
     }

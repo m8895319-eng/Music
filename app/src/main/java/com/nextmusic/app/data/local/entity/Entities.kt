@@ -26,6 +26,12 @@ data class TrackEntity(
     val colorEnd: Long,
     val playCount: Int = 0,
     val sourceUrl: String = "",
+    val source: String = "demo",
+    val coverUrl: String = "",
+    val externalUrl: String = "",
+    val attribution: String = "",
+    val license: String = "",
+    val licenseUrl: String = "",
 )
 
 @Entity(tableName = "artists")
@@ -38,6 +44,7 @@ data class ArtistEntity(
     val colorStart: Long,
     val colorEnd: Long,
     val isFavorite: Boolean = false,
+    val imageUrl: String = "",
 )
 
 @Entity(tableName = "albums")
@@ -51,6 +58,7 @@ data class AlbumEntity(
     val colorStart: Long,
     val colorEnd: Long,
     val isSaved: Boolean = false,
+    val coverUrl: String = "",
 )
 
 @Entity(tableName = "playlists")
@@ -64,6 +72,7 @@ data class PlaylistEntity(
     val colorStart: Long,
     val colorEnd: Long,
     val updatedAt: Long = 0L,
+    val coverUrl: String = "",
 )
 
 @Entity(tableName = "recent_plays", primaryKeys = ["trackId"])

@@ -73,7 +73,7 @@ fun MiniPlayer(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .clickable { onOpen() }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -98,10 +98,9 @@ fun MiniPlayer(
 
 @Composable
 private fun MiniCover(track: Track) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(Brush.linearGradient(listOf(colorOf(track.colorStart), colorOf(track.colorEnd)))),
+    TrackArtwork(
+        track = track,
+        modifier = Modifier.size(44.dp),
+        shape = RoundedCornerShape(10.dp),
     )
 }

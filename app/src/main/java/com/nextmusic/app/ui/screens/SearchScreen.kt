@@ -3,8 +3,9 @@ package com.nextmusic.app.ui.screens
 import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
@@ -12,8 +13,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.nextmusic.app.domain.model.SearchResult
 import com.nextmusic.app.domain.model.Track
@@ -33,25 +36,30 @@ fun SearchScreen(
     val result by vm.results.collectAsState()
     val searching by vm.searching.collectAsState()
     val searchError by vm.searchError.collectAsState()
-    fun submit(value: String) {
-        vm.submitSearch(value)
-    }
+
+    fun submit(value: String) = vm.submitSearch(value)
     fun play(tracks: List<Track>, index: Int = 0) {
-        if (tracks.isEmpty()) return
-        playerVm.playTracks(tracks, index)
+        val playable = tracks.filter { it.isPlayable }
+        if (playable.isEmpty()) return
+        val selected = tracks.getOrNull(index)
+        val playableIndex = selected?.let { playable.indexOfFirst { track -> track.id == it.id } } ?: 0
+        playerVm.playTracks(playable, playableIndex.coerceAtLeast(0))
         nav.navigate("player")
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
-    ) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+                Text("Поиск", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+                Text("Библиотека и открытый CC-каталог", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         item {
             TextField(
                 value = query,
                 onValueChange = { vm.setQuery(it) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                placeholder = { Text("Песни, исполнители, альбомы, жанры") },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                placeholder = { Text("Песня, исполнитель или жанр") },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
@@ -61,25 +69,25 @@ fun SearchScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { submit(query) }),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    focusedIndicatorColor = MaterialTheme.colorScheme.primary,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
+                    cursorColor = MaterialTheme.colorScheme.primary,
                 ),
             )
         }
 
         if (searching) {
             item {
-                Row(
-                    Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                ) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(8.dp))
-                    Text("Ищем…", style = MaterialTheme.typography.bodyMedium)
+                    Text("Ищем в библиотеке и Openverse…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -104,14 +112,22 @@ fun SearchScreen(
             item { SearchChips(popular, onClick = { submit(it) }) }
             item { SectionHeader("Обзор жанров") }
             item {
-                val genres = listOf("Electronic", "Synthwave", "Lo-fi", "Pop", "Hip-Hop", "Ambient", "Rock", "Jazz")
+                val genres = listOf("Electronic", "Pop", "Jazz", "Ambient", "Rock", "Reggae")
                 SearchChips(genres, onClick = { nav.navigate("genre/${Uri.encode(it)}") })
+            }
+            item {
+                Text(
+                    "Openverse возвращает только записи с указанной открытой лицензией.",
+                    Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         } else {
             val data: SearchResult = result
             item {
                 Text(
-                    "Результаты: ${data.tracks.size + data.artists.size + data.albums.size + data.playlists.size}",
+                    "Найдено: ${data.tracks.size + data.artists.size + data.albums.size + data.playlists.size}",
                     Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -119,7 +135,12 @@ fun SearchScreen(
             }
             if (data.tracks.isNotEmpty()) {
                 item { SectionHeader("Треки") }
-                item { TrackCarousel(data.tracks, onTrackClick = { track -> play(data.tracks, data.tracks.indexOf(track).coerceAtLeast(0)) }) }
+                item {
+                    TrackRows(
+                        data.tracks,
+                        onTrackClick = { list, index -> play(list, index) },
+                    )
+                }
             }
             if (data.artists.isNotEmpty()) {
                 item { SectionHeader("Исполнители") }
@@ -145,7 +166,7 @@ fun SearchScreen(
                     }
                 }
             }
-            if (searchError == null && data.tracks.isEmpty() && data.artists.isEmpty() && data.albums.isEmpty() && data.playlists.isEmpty()) {
+            if (searchError == null && !searching && data.tracks.isEmpty() && data.artists.isEmpty() && data.albums.isEmpty() && data.playlists.isEmpty()) {
                 item { EmptyState("Ничего не найдено", "Попробуйте другое название или жанр") }
             }
         }
@@ -159,11 +180,11 @@ private fun SearchChips(
     onRemove: ((String) -> Unit)? = null,
 ) {
     androidx.compose.foundation.lazy.LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(values) { value ->
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.foundation.lazy.items(values) { value ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Chip(value, onClick = { onClick(value) })
                 if (onRemove != null) {
                     IconButton(onClick = { onRemove(value) }, modifier = Modifier.size(32.dp)) {

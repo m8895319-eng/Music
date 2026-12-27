@@ -1,10 +1,13 @@
 package com.nextmusic.app.data
 
 import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.util.Log
 import com.nextmusic.app.data.local.AppDatabase
 import com.nextmusic.app.data.local.entity.*
 import com.nextmusic.app.data.remote.DemoCatalog
+import com.nextmusic.app.data.remote.OpenverseCatalogDataSource
 import com.nextmusic.app.data.remote.SpotifyCatalogDataSource
 import com.nextmusic.app.data.store.SettingsStore
 import com.nextmusic.app.domain.model.*
@@ -28,6 +31,7 @@ class MusicRepository(
     val operationError: StateFlow<String?> = _operationError.asStateFlow()
 
     private val spotifyCatalogDataSource by lazy { SpotifyCatalogDataSource.create() }
+    private val openverseCatalogDataSource by lazy { OpenverseCatalogDataSource.create() }
 
     fun reportCatalogError(error: Throwable) {
         _catalogError.value = error.message ?: "Не удалось загрузить каталог"
@@ -55,15 +59,67 @@ class MusicRepository(
 
     // ---------- Seeding ----------
     suspend fun seedIfNeeded() = withContext(Dispatchers.IO) {
-        val count = db.trackDao().getById("t01")
-        if (count == null) {
+        if (db.trackDao().getById("t01") == null) {
             val seed = DemoCatalog.all()
             db.trackDao().insertAll(seed.tracks)
             db.artistDao().insertAll(seed.artists)
             db.albumDao().insertAll(seed.albums)
             db.playlistDao().insertAll(seed.playlists)
         }
+        // Real, openly licensed entries are separate from the generated demo audio.
+        if (db.trackDao().getBySource("openverse").isEmpty()) {
+            saveSeed(OpenverseCatalogDataSource.seed(), includePlaylists = true)
+        }
         _catalogError.value = null
+    }
+
+    /** Refreshes the public catalog without removing the user's library. */
+    suspend fun refreshOpenverseCatalog(query: String = "music", force: Boolean = false) {
+        val lastSync = settings.openverseSyncAt.first()
+        if (!force && System.currentTimeMillis() - lastSync < 24L * 60L * 60L * 1000L) return
+        try {
+            val seed = openverseCatalogDataSource.search(query)
+            saveSeed(seed, includePlaylists = true)
+            settings.setOpenverseSyncAt(System.currentTimeMillis())
+            _catalogError.value = null
+        } catch (t: Throwable) {
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            reportCatalogError(t)
+        }
+    }
+
+    /** Searches Openverse and stores only playable, openly licensed results. */
+    suspend fun searchOpenverse(query: String): List<Track> = withContext(Dispatchers.IO) {
+        if (query.isBlank()) return@withContext emptyList()
+        val seed = openverseCatalogDataSource.search(query)
+        saveSeed(seed)
+        _catalogError.value = null
+        seed.tracks.map { it.toDomain() }
+    }
+
+    private suspend fun saveSeed(seed: DemoCatalog.Seed, includePlaylists: Boolean = false) = withContext(Dispatchers.IO) {
+        val oldTracks = db.trackDao().observeAll().first().associateBy { it.id }
+        val downloaded = db.downloadDao().getDownloadedIds().toSet()
+        val tracks = seed.tracks.map { fresh ->
+            val old = oldTracks[fresh.id]
+            when {
+                old == null -> fresh
+                fresh.id in downloaded -> fresh.copy(streamUrl = old.streamUrl)
+                else -> fresh.copy(playCount = maxOf(fresh.playCount, old.playCount))
+            }
+        }
+        val oldArtists = db.artistDao().observeAll().first().associateBy { it.id }
+        val artists = seed.artists.map { fresh ->
+            oldArtists[fresh.id]?.let { fresh.copy(isFavorite = it.isFavorite) } ?: fresh
+        }
+        val oldAlbums = db.albumDao().observeAll().first().associateBy { it.id }
+        val albums = seed.albums.map { fresh ->
+            oldAlbums[fresh.id]?.let { fresh.copy(isSaved = it.isSaved) } ?: fresh
+        }
+        db.trackDao().insertAll(tracks)
+        db.artistDao().insertAll(artists)
+        db.albumDao().insertAll(albums)
+        if (includePlaylists && seed.playlists.isNotEmpty()) db.playlistDao().insertAll(seed.playlists)
     }
 
     /**
@@ -82,9 +138,7 @@ class MusicRepository(
         }
         try {
             val seed = spotifyCatalogDataSource.search(query, accessToken)
-            db.trackDao().insertAll(seed.tracks)
-            db.artistDao().insertAll(seed.artists)
-            db.albumDao().insertAll(seed.albums)
+            saveSeed(seed)
             _catalogError.value = null
         } catch (t: Throwable) {
             if (t is kotlinx.coroutines.CancellationException) throw t
@@ -93,12 +147,105 @@ class MusicRepository(
         }
     }
 
+    /** Copies a user-selected local audio file into app-private persistent storage. */
+    suspend fun importLocalAudio(uri: Uri): Track = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val displayName = resolver.query(
+            uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME))
+            } else null
+        } ?: "local-audio"
+        val input = resolver.openInputStream(uri)
+            ?: throw IllegalArgumentException("Не удалось открыть выбранный файл")
+        val rawExtension = displayName.substringAfterLast('.', "")
+        val extension = rawExtension.takeIf {
+            it.length in 1..5 && it.all { char -> char.isLetterOrDigit() }
+        }?.let { ".$it" }.orEmpty()
+        val id = "local_${UUID.randomUUID()}"
+        val file = File(context.filesDir, "local_music/$id$extension")
+        file.parentFile?.mkdirs()
+        input.use { source -> file.outputStream().use { source.copyTo(it) } }
+        val audioUrl = Uri.fromFile(file).toString()
+        val title = displayName.substringBeforeLast('.').ifBlank { "Локальная запись" }
+        val entity = TrackEntity(
+            id = id,
+            title = title,
+            artist = "Локальная музыка",
+            artistId = "local_artist",
+            album = "Устройство",
+            albumId = "local_album",
+            genre = "Local",
+            mood = "neutral",
+            durationMs = 0L,
+            streamUrl = audioUrl,
+            audioAsset = "",
+            lyrics = "",
+            isExplicit = false,
+            releaseDate = "",
+            colorStart = 0xFFB8F2E6,
+            colorEnd = 0xFF314B5C,
+            sourceUrl = audioUrl,
+            source = "local",
+            attribution = "Локальный audio-файл пользователя",
+        )
+        db.trackDao().insertAll(listOf(entity))
+        entity.toDomain()
+    }
+
+    /** Creates a playlist from metadata only; unmatched songs are reported, never fabricated. */
+    suspend fun importPlaylist(batch: ImportBatch, favoriteMatches: Boolean = false): ImportReport =
+        withContext(Dispatchers.IO) {
+            val catalog = db.trackDao().observeAll().first()
+                .map { it.toDomain() }
+                .filter { it.source != "demo" && it.isPlayable }
+            val report = PlaylistImporter().match(batch, catalog)
+            val playlistId = "pl_import_${UUID.randomUUID().toString().take(8)}"
+            val trackIds = report.matches.mapNotNull { it.track?.id }
+            val firstCover = report.matches.firstNotNullOfOrNull { it.track?.coverUrl }.orEmpty()
+            db.playlistDao().insert(
+                PlaylistEntity(
+                    id = playlistId,
+                    name = batch.name.ifBlank { "Импортированный плейлист" },
+                    description = "Импортировано · ${batch.source} · найдено ${trackIds.size} из ${batch.songs.size}",
+                    trackIds = trackIds,
+                    isSystem = false,
+                    colorStart = 0xFFB8F2E6,
+                    colorEnd = 0xFF314B5C,
+                    updatedAt = System.currentTimeMillis(),
+                    coverUrl = firstCover,
+                ),
+            )
+            if (favoriteMatches) {
+                trackIds.distinct().forEach { trackId ->
+                    db.ratingDao().upsert(
+                        RatingEntity(trackId, isLiked = true, updatedAt = System.currentTimeMillis()),
+                    )
+                }
+            }
+            report.copy(playlistId = playlistId)
+        }
+
     // ---------- Catalog flows ----------
     fun observeTracks(): Flow<List<Track>> = tracksFlow
+    fun observeTracksBySource(source: String): Flow<List<Track>> =
+        tracksFlow.map { tracks -> tracks.filter { it.source == source } }
+    fun observeOpenverseTracks(): Flow<List<Track>> = observeTracksBySource("openverse")
+    fun observeDemoTracks(): Flow<List<Track>> = observeTracksBySource("demo")
+    fun observeLocalTracks(): Flow<List<Track>> = observeTracksBySource("local")
+    private val catalogTracksFlow: Flow<List<Track>> =
+        tracksFlow.map { tracks -> tracks.filter { it.source != "demo" } }
+    fun observeCatalogTracks(): Flow<List<Track>> = catalogTracksFlow
+
     fun observeArtists(): Flow<List<Artist>> =
         db.artistDao().observeAll().map { it.map { e -> e.toDomain() } }
     fun observeAlbums(): Flow<List<Album>> =
         db.albumDao().observeAll().map { it.map { e -> e.toDomain() } }
+    fun observeCatalogArtists(): Flow<List<Artist>> =
+        observeArtists().map { artists -> artists.filter { it.id.startsWith("openverse_") || it.id.startsWith("spotify_") } }
+    fun observeCatalogAlbums(): Flow<List<Album>> =
+        observeAlbums().map { albums -> albums.filter { it.id.startsWith("openverse_") || it.id.startsWith("spotify_") } }
     fun observeSavedAlbums(): Flow<List<Album>> =
         db.albumDao().observeSaved().map { it.map { e -> e.toDomain() } }
     fun observePlaylists(): Flow<List<Playlist>> =
@@ -197,7 +344,7 @@ class MusicRepository(
 
     // ---------- Signals & recommendations ----------
     private val signalsFlow: Flow<RecommendationEngine.Signals> =
-        combine(tracksFlow, likedIds, dislikedIds, recentIds, favArtistIds) { tracks, liked, disliked, recent, favArt ->
+        combine(catalogTracksFlow, likedIds, dislikedIds, recentIds, favArtistIds) { tracks, liked, disliked, recent, favArt ->
             val likedTracks = tracks.filter { it.id in liked }
             val recentTracks = tracks.filter { it.id in recent }
             val genreScore = mutableMapOf<String, Int>()
@@ -219,25 +366,25 @@ class MusicRepository(
         }
 
     fun forYou(): Flow<List<Track>> =
-        signalsFlow.combine(tracksFlow) { sig, tracks -> engine.recommend(tracks, sig) }
+        signalsFlow.combine(catalogTracksFlow) { sig, tracks -> engine.recommend(tracks, sig) }
 
     fun dailyMix(): Flow<List<Track>> =
-        signalsFlow.combine(tracksFlow) { sig, tracks -> engine.dailyMix(tracks, sig) }
+        signalsFlow.combine(catalogTracksFlow) { sig, tracks -> engine.dailyMix(tracks, sig) }
 
     fun recommended(): Flow<List<Track>> =
-        signalsFlow.combine(tracksFlow) { sig, tracks -> engine.similarToLiked(tracks, sig) }
+        signalsFlow.combine(catalogTracksFlow) { sig, tracks -> engine.similarToLiked(tracks, sig) }
 
     fun newReleases(): Flow<List<Track>> =
-        tracksFlow.map { it.sortedByDescending { t -> t.releaseDate }.take(12) }
+        catalogTracksFlow.map { it.sortedWith(compareByDescending<Track> { t -> t.releaseDate.isNotBlank() }.thenByDescending { it.releaseDate }).take(12) }
 
     fun popularNow(): Flow<List<Track>> =
-        tracksFlow.map { it.sortedByDescending { t -> t.playCount }.take(12) }
+        catalogTracksFlow.map { it.sortedByDescending { t -> t.playCount }.take(12) }
 
     fun byMood(mood: String): Flow<List<Track>> =
-        tracksFlow.map { it.filter { t -> t.mood == mood } }
+        catalogTracksFlow.map { it.filter { t -> t.mood == mood } }
 
     fun byGenre(genre: String): Flow<List<Track>> =
-        tracksFlow.map { it.filter { t -> t.genre == genre } }
+        catalogTracksFlow.map { it.filter { t -> t.genre.equals(genre, ignoreCase = true) || t.genre.contains(genre, ignoreCase = true) } }
 
     // ---------- Playback-side operations ----------
     suspend fun recordPlay(trackId: String) = withContext(Dispatchers.IO) {
@@ -280,8 +427,8 @@ class MusicRepository(
 
     suspend fun applyCloudLiked(trackIds: Set<String>) = withContext(Dispatchers.IO) {
         val current = db.ratingDao().getLikedIds().toSet()
-        (current - trackIds).forEach { toggleLike(it) }
-        (trackIds - current).forEach { toggleLike(it) }
+        (current - trackIds).forEach { if (isLiked(it)) toggleLike(it) }
+        (trackIds - current).forEach { if (!isLiked(it)) toggleLike(it) }
     }
 
     // ---------- Artists ----------
@@ -346,6 +493,9 @@ class MusicRepository(
 
     private suspend fun setDownloadedInternal(trackId: String, downloaded: Boolean) = withContext(Dispatchers.IO) {
         val track = db.trackDao().getById(trackId) ?: return@withContext
+        if (downloaded && track.source !in setOf("demo", "local")) {
+            throw IllegalStateException("Для этого онлайн-источника офлайн-копия отключена. Откройте оригинал на сайте правообладателя.")
+        }
         val file = downloadFile(trackId)
         if (downloaded) {
             if (!file.exists() || file.length() == 0L) {

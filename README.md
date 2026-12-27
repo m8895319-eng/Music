@@ -1,107 +1,87 @@
 # NEXT MUSIC
 
-Полноценный Android-проект музыкального приложения на **Kotlin + Jetpack Compose + Material 3 + Media3 ExoPlayer + Room + DataStore**. Интерфейс построен в тёмной палитре чёрного, графитового и фиолетового цветов, с градиентными обложками и адаптивной навигацией.
+NEXT MUSIC — существующее Android-приложение на **Kotlin, Jetpack Compose, Material 3, Media3 ExoPlayer, Room и DataStore**. Интерфейс использует графитовый тёмный фон, светлый акцент, компактные карточки, реальные обложки и плавные анимации.
 
-## Возможности
+## Что работает
 
-- Пять нижних разделов: **Главная**, **Поиск**, **Моя музыка**, **Радио / Миксы**, **Профиль**.
-- Главная с приветствием, персональными подборками, миксом, недавними треками, новыми релизами, популярным, исполнителями, альбомами, жанрами и настроениями.
-- Полноэкранный плеер и мини-плеер: play/pause, next/previous, seek, громкость, shuffle, repeat, очередь с удалением и изменением порядка, анимированная обложка, лайки/дизлайки, таймер сна и тексты демо-треков.
-- Фоновое воспроизведение через `MediaSessionService`: уведомление и элементы управления на экране блокировки.
-- Библиотека: любимые треки, пользовательские плейлисты с CRUD, сохранённые альбомы, любимые исполнители, история, статистика и офлайн-файлы.
-- On-device рекомендации на основе лайков, дизлайков, recent plays, favorite artists, жанров и настроений.
-- Поиск по трекам, исполнителям, альбомам, плейлистам, жанрам и mood; постоянная история через DataStore.
-- Профиль, статистика, темы, качество звука, громкость и опциональная Firebase авторизация/синхронизация.
-- Демо-каталог из **24 royalty-free синтезированных WAV-треков**, поэтому приложение не использует пиратский контент и не имитирует playback.
+- **Главная и «Открытия»**: персональные миксы, новые записи каталога, популярные треки, альбомы, исполнители, жанры, настроения и станции по исполнителям.
+- **Поиск**: локальная библиотека сразу, затем поиск в публичном Openverse API; historia запросов сохраняется в DataStore.
+- **Библиотека**: любимые треки, пользовательские плейлисты с созданием/переименованием/сортировкой/удалением и изменением порядка, сохранённые альбомы и исполнители, история и локальные audio-файлы.
+- **Локальная музыка**: выбор файла через Android Storage Access Framework; файл копируется во внутреннее хранилище приложения и остаётся доступен после перезапуска.
+- **Перенос музыки**: рабочий метаданный импорт CSV, JSON и текста (`Название — Исполнитель`). Сохраняется порядок, создаётся плейлист, найденные треки можно добавить в избранное, а ненайденные показываются в отчёте. Отсутствующие метаданные можно поискать в Openverse.
+- **Плеер**: Mini Player и полноэкранный плеер, обложки, play/pause,.seek, next/previous, shuffle, repeat, очередь с удалением и перемещением, лайки, таймер сна, громкость и фоновое воспроизведение через `MediaSessionService`.
+- **Данные**: Room сохраняет библиотеку, плейлисты, лайки и историю; DataStore сохраняет настройки и поиск. Миграция Room `2 → 3` добавляет источник, лицензию и обложки без удаления пользовательских данных.
+
+## Источники музыки и легальность
+
+### Openverse CC catalog
+
+Основной открытый каталог загружается через публичный `https://api.openverse.org/v1/audio/` API. В базовый набор входят восемь реальных записей Jamendo с прямыми audio-ссылками; при сети приложение обновляет каталог не чаще одного раза в сутки.
+
+Для результатов разрешены только метки `cc0`, `pdm` и `by`. Для каждой записи сохраняются автор, лицензия, атрибуция, обложка и ссылка на оригинал. В интерфейсе видны источник и лицензии. NEXT MUSIC использует Openverse API; Openverse не endorses и не certifies этот сервис. Условия конкретной записи нужно проверять перед повторным использованием.
+
+Openverse агрегирует сторонние каталоги и не гарантирует лицензионный статус каждого элемента. Приложение не scraping-каталог и не выполняет массовые загрузки. При недоступности сети сохранённый каталог и демо-аудио продолжают работать, а ошибка показывается пользователю.
+
+### Spotify
+
+`SpotifyCatalogDataSource` принимает OAuth access token от доверенного backend и загружает метаданные Spotify Web API. Токен не вшит в APK и не сохраняется в репозитории. Spotify Web API не даёт стороннему плееру полные audio-файлы: возможен только preview, а его доступ зависит от приложения и политики Spotify. Полное воспроизведение требует официального Spotify Android SDK и подходящего Premium-аккаунта. Треки без audio не попадают в очередь ExoPlayer.
+
+### Демо-audio
+
+Файлы `app/src/main/assets/audio/t01.wav`–`t24.wav` — оригинальные синтезированные тестовые сигналы, созданные `tools/generate_audio.py`. Они явно называются **демо-audio**, не являются коммерческими песнями и не подменяют реальные композиции при импорте. Их можно использовать для офлайн-проверки плеера.
+
+Превью iTunes не используются как обычный музыкальный каталог: их условия ограничивают использование в независимом развлекательном плеере.
+
+## Импорт из других сервисов
+
+OAuth-подключение Spotify, Apple Music, YouTube Music и Яндекс Музыки **не настроено в этой сборке**. Кнопки источника объясняют это и предлагают реальный импорт экспортированного плейлиста; они не показывают успешный вход.
+
+Поддерживаемые форматы:
+
+```text
+CSV: title,artist,album
+JSON: [{"title":"Song","artist":"Artist","album":"Album"}]
+TXT: 1. Song — Artist
+```
+
+Импорт копирует только метаданные, не скачивает защищённые audio-файлы других сервисов и не создаёт фиктивные треки для ненайденных песен.
+
+## Google и Firebase
+
+Google Sign-In в профиле — только объяснительный UI. Для настоящего входа нужны OAuth Android client ID и backend для проверки ID token. Firebase project/`google-services.json` не предоставлены, гостевой локальный профиль продолжает работать. Gmail в чатах не является Google Identity или OAuth для приложения.
+
+## Сборка и проверки
+
+Требуются JDK 17 и Android SDK 34:
+
+```bash
+./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon
+python3 tools/validate_demo.py
+```
+
+APK: `app/build/outputs/apk/debug/app-debug.apk`.
+
+GitHub Actions `.github/workflows/build-debug.yml` собирает APK, запускает unit-тесты и публикует asset `NEXT-MUSIC-debug.apk` в release `v1.0.0-debug`:
+
+```text
+https://github.com/m8895319-eng/Music/releases/download/v1.0.0-debug/NEXT-MUSIC-debug.apk
+```
+
+Unit-тесты проверяют рекомендации, Spotify mapping, Openverse mapping, парсинг CSV/JSON/TXT, порядок импорта и отчёт о ненайденных композициях.
 
 ## Структура
 
 ```text
 app/src/main/java/com/nextmusic/app/
-├── MainActivity.kt                 # Compose entry point и notification permission
-├── NextMusicApp.kt                 # Application + manual DI container
-├── NextMusicRoot.kt                # NavHost, five tabs, mini player
-├── core/                           # Theme, typography, cover artwork helpers
-├── domain/model/                   # Pure Kotlin domain models
 ├── data/
-│   ├── local/                      # Room entities, DAOs and database
-│   ├── remote/                     # Demo catalog + optional Firebase integration
-│   ├── store/                      # DataStore settings and search history
-│   ├── playback/                   # Media3 service + MediaController wrapper
-│   └── MusicRepository.kt          # Catalog, library, ratings, downloads, stats
-└── ui/
-    ├── components/                 # Reusable cards, lists, player and navigation
-    ├── screens/                    # Home, Search, Library, Radio, Profile, details
-    └── viewmodel/                  # Screen state and actions
+│   ├── remote/          # DemoCatalog, Spotify и Openverse sources
+│   ├── local/           # Room entities, DAO, database and migrations
+│   ├── playback/        # Media3 service and PlaybackConnection
+│   ├── store/           # DataStore settings
+│   ├── MusicRepository.kt
+│   └── PlaylistImporter.kt
+├── domain/model/        # Pure Kotlin models and import reports
+└── ui/                  # Compose screens, components and view models
 ```
 
-`AppContainer` выполняет ручную DI без Hilt. `MusicRepository` является единым источником данных для Room/DataStore и RecommendationEngine. `PlaybackConnection` связывает UI с Media3 через `MediaController`, поэтому уведомление и UI разделяют один ExoPlayer.
-
-## Демо-каталог и legale content
-
-Все аудиофайлы находятся в `app/src/main/assets/audio/` и генерируются собственным скриптом `tools/generate_audio.py`. Это короткие синтезированные мелодии (12 секунд, mono PCM), созданные специально для проекта; сторонние copyrighted recordings не используются.
-
-URI имеет формат:
-
-```text
-asset:///audio/t01.wav
-```
-
-Media3 `DefaultDataSource` поддерживает `asset:///` напрямую. Офлайн-загрузка копирует демо-audio во внутреннее хранилище приложения и переключает `streamUrl` на `file://` URI; исходный URL сохраняется для восстановления.
-
-Для подключения licensed provider нужно реализоватьCatalogDataSource/Retrofit API и заменить seed `DemoCatalog`. В репозитории уже включены Retrofit, OkHttp и Gson, но сетевой каталог deliberately не подключён — demo mode выбран осознанно.
-
-## Сборка APK
-
-Требования: **JDK 17**, Android SDK 34 и Android Studio с AGP 8.5.2.
-
-```bash
-# из корня проекта
-./gradlew assembleDebug
-```
-
-APK будет здесь:
-
-```text
-app/build/outputs/apk/debug/app-debug.apk
-```
-
-Для release:
-
-```bash
-./gradlew assembleRelease
-```
-
-Сборка и unit-тесты можно запустить через GitHub Actions workflow `.github/workflows/build-debug.yml` или локально с JDK 17 и Android SDK 34.
-
-## Spotify и Google Sign-In
-
-`SpotifyCatalogDataSource` загружает метаданные через Spotify Web API. OAuth access token передаётся вызывающей стороне и не сохраняется в APK. Демо-каталог остаётся fallback, поэтому приложение не теряет работоспособность без подключения.
-
-Spotify Web API не предоставляет полные audio-файлы стороннему плееру: в `streamUrl` может быть только 30-секундный preview. Полноценный стриминг требует официального Spotify Android SDK и подходящего Premium-аккаунта. Треки без preview помечаются unavailable плеером.
-
-Кнопка **Войти через Google** в профиле currently является только UI. Для настоящего входа нужен Google OAuth Android client ID и backend для проверки ID token; подключённый Gmail в чате не используется для авторизации приложения.
-
-## Firebase (опционально)
-
-Приложение работает без Firebase в локальном guest/demo mode. Для облачной авторизации:
-
-1. Создайте Firebase project и Android app с package `com.nextmusic.app`.
-2. Добавьте `app/google-services.json`.
-3. Раскомментируйте `id("com.google.gms.google-services")` в `app/build.gradle.kts`.
-4. Синхронизируйте проект через `./gradlew :app:processDebugGoogleServices` или Android Studio.
-
-Без `google-services.json` кнопки облака возвращают понятное сообщение об ошибке, а локальные функции продолжают работать. Firebase Auth supports email/password registration and login; Firestore stores liked track IDs and profile statistics for upload/restore.
-
-## Проверки
-
-```bash
-python3 tools/validate_demo.py
-python3 tools/generate_audio.py   # regenerates the demo WAV files
-```
-
-`app/src/test/.../RecommendationEngineTest.kt` содержит unit-тесты для dislike filtering, favorite artist scoring и similar-to-liked recommendations. Запуск: `./gradlew testDebugUnitTest` в среде с JDK/Android SDK.
-
-## Адаптивность
-
-Compose layouts use weight, horizontal carousels, scrollable player content and a cover sized from available width. Bottom navigation always contains exactly five destinations. Check phone, small-phone and tablet layouts in Android Studio Layout Previews or on devices.
+Фоновая playback и элементы на экране блокировки предоставляются Media3; их фактическая работа с конкретным audio форматом и на конкретном устройстве проверяется на-device тестом.

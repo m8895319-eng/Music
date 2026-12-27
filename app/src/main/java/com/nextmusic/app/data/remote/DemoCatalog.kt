@@ -5,12 +5,11 @@ import com.nextmusic.app.data.local.entity.*
 /**
  * NEXT MUSIC demo catalog.
  *
- * This provides a fully functional, legally-clean music library so the app can be
- * tested end to end. Every track points to a short generated WAV tone stored in
- * `assets/audio/` (see tools/generate_audio.py). No copyrighted material is used.
- *
- * To connect a licensed provider (e.g. Spotify / Apple Music / Yandex), replace
- * [seedTracks] with a Retrofit-backed [CatalogDataSource] implementation.
+ * This is an explicitly labelled offline test catalog. Every track points to a
+ * short generated WAV tone stored in `assets/audio/` (see tools/generate_audio.py).
+ * These are original synthesized demo sounds, not commercial songs and not a
+ * substitute for a licensed music catalog. Real catalog entries are seeded and
+ * loaded separately by OpenverseCatalogDataSource.
  */
 object DemoCatalog {
 
@@ -30,6 +29,8 @@ object DemoCatalog {
                 album = album, albumId = albumId, genre = genre, mood = mood,
                 durationMs = DUR, streamUrl = "asset:///audio/$asset", audioAsset = asset,
                 sourceUrl = "asset:///audio/$asset",
+                source = "demo",
+                attribution = "Оригинальное демо-audio NEXT MUSIC · синтезированный тестовый сигнал",
                 lyrics = lyrics, isExplicit = false, releaseDate = "2024",
                 colorStart = colorS, colorEnd = colorE,
             )
@@ -91,13 +92,13 @@ object DemoCatalog {
 
     // ----- System playlists -----
     private val playlistData = listOf(
-        PlaylistEntity("pl_foryou", "Для тебя", "Персональная подборка на основе вкуса", listOf("t01", "t11", "t05", "t14", "t08"), true, 0xFF8B5CF6, 0xFF22D3EE),
-        PlaylistEntity("pl_dailymix", "Твой микс #1", "NOVA ECHO, Aria Bloom, Lumen Void", listOf("t01", "t02", "t11", "t12", "t05"), true, 0xFF8B5CF6, 0xFFEC4899),
-        PlaylistEntity("pl_chill", "Расслабление", "Спокойные треки для отдыха", listOf("t08", "t09", "t10", "t18", "t23"), true, 0xFF10B981, 0xFF22D3EE),
-        PlaylistEntity("pl_focus", "Концентрация", "Эмбиент и лоу-фай для работы", listOf("t03", "t17", "t18", "t08"), true, 0xFF6366F1, 0xFF8B5CF6),
-        PlaylistEntity("pl_energy", "Энергия", "Зарядись на весь день", listOf("t19", "t20", "t21", "t13", "t14", "t15"), true, 0xFFEF4444, 0xFFF59E0B),
-        PlaylistEntity("pl_new", "Новые релизы", "Свежие треки этого месяца", listOf("t01", "t08", "t11", "t17", "t22"), true, 0xFF22D3EE, 0xFF3B82F6),
-        PlaylistEntity("pl_popular", "Популярное сейчас", "Что слушают прямо сейчас", listOf("t11", "t14", "t05", "t19", "t01"), true, 0xFFEC4899, 0xFF8B5CF6),
+        PlaylistEntity("pl_foryou", "Демо · для тебя", "Тестовая подборка синтезированного аудио", listOf("t01", "t11", "t05", "t14", "t08"), true, 0xFF8B5CF6, 0xFF22D3EE),
+        PlaylistEntity("pl_dailymix", "Демо · микс #1", "NOVA ECHO, Aria Bloom, Lumen Void · демо", listOf("t01", "t02", "t11", "t12", "t05"), true, 0xFF8B5CF6, 0xFFEC4899),
+        PlaylistEntity("pl_chill", "Демо · расслабление", "Тестовые треки для отдыха", listOf("t08", "t09", "t10", "t18", "t23"), true, 0xFF10B981, 0xFF22D3EE),
+        PlaylistEntity("pl_focus", "Демо · концентрация", "Тестовый эмбиент и лоу-фай", listOf("t03", "t17", "t18", "t08"), true, 0xFF6366F1, 0xFF8B5CF6),
+        PlaylistEntity("pl_energy", "Демо · энергия", "Тестовые треки для проверки плеера", listOf("t19", "t20", "t21", "t13", "t14", "t15"), true, 0xFFEF4444, 0xFFF59E0B),
+        PlaylistEntity("pl_new", "Демо · новинки", "Синтезированный тестовый каталог", listOf("t01", "t08", "t11", "t17", "t22"), true, 0xFF22D3EE, 0xFF3B82F6),
+        PlaylistEntity("pl_popular", "Демо · популярное", "Тестовая подборка, не реальные чарты", listOf("t11", "t14", "t05", "t19", "t01"), true, 0xFFEC4899, 0xFF8B5CF6),
     )
 
     // Moods and genres used by the home carousels.

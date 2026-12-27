@@ -12,6 +12,7 @@ data class Track(
     val genre: String,
     val mood: String = "neutral",
     val durationMs: Long,
+    /** Original playable audio URI. This is also used when creating an offline copy. */
     val streamUrl: String,
     val coverUrl: String = "",
     val coverAsset: String = "",
@@ -22,8 +23,19 @@ data class Track(
     val releaseDate: String = "",
     val colorStart: Long = 0xFF8B5CF6,
     val colorEnd: Long = 0xFF22D3EE,
+    /** Original audio URL, not the public landing page. */
     val sourceUrl: String = "",
-)
+    /** demo, spotify, openverse or local. Used to keep sources honest in the UI. */
+    val source: String = "demo",
+    /** Public page for the original recording, when available. */
+    val externalUrl: String = "",
+    val attribution: String = "",
+    val license: String = "",
+    val licenseUrl: String = "",
+) {
+    val isPlayable: Boolean get() = streamUrl.isNotBlank()
+    val isDemo: Boolean get() = source == "demo"
+}
 
 data class Artist(
     val id: String,
@@ -102,3 +114,29 @@ data class SearchResult(
     val albums: List<Album> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
 )
+
+/** A song read from a user-exported playlist. No audio is copied by the importer. */
+data class ImportedSong(
+    val title: String,
+    val artist: String = "",
+    val album: String = "",
+)
+
+data class ImportBatch(
+    val name: String,
+    val source: String = "manual",
+    val songs: List<ImportedSong>,
+)
+
+data class ImportMatch(
+    val song: ImportedSong,
+    val track: Track?,
+)
+
+data class ImportReport(
+    val playlistId: String = "",
+    val matches: List<ImportMatch> = emptyList(),
+    val unmatched: List<ImportedSong> = emptyList(),
+) {
+    val importedCount: Int get() = matches.count { it.track != null }
+}

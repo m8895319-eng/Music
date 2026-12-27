@@ -7,6 +7,7 @@ import com.nextmusic.app.domain.model.Album
 import com.nextmusic.app.domain.model.Artist
 import com.nextmusic.app.domain.model.Playlist
 import com.nextmusic.app.domain.model.Track
+import android.net.Uri
 import kotlinx.coroutines.flow.*
 
 class LibraryViewModel(application: Application, container: AppContainer) :
@@ -28,6 +29,15 @@ class LibraryViewModel(application: Application, container: AppContainer) :
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val downloadedTracks: StateFlow<List<Track>> = repository.observeDownloadedTracks()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val localTracks: StateFlow<List<Track>> = repository.observeLocalTracks()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val demoTracks: StateFlow<List<Track>> = repository.observeDemoTracks()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val openverseTracks: StateFlow<List<Track>> = repository.observeOpenverseTracks()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val history: StateFlow<List<Pair<com.nextmusic.app.data.local.entity.PlayHistoryEntity, Track?>>> =
@@ -71,10 +81,15 @@ class LibraryViewModel(application: Application, container: AppContainer) :
     suspend fun removeFromPlaylist(playlistId: String, trackId: String) =
         repository.removeTrackFromPlaylist(playlistId, trackId)
 
+    suspend fun reorderPlaylist(playlistId: String, trackIds: List<String>) =
+        repository.reorderPlaylist(playlistId, trackIds)
+
     suspend fun toggleDownload(track: Track) {
         val isDl = repository.isDownloaded(track.id)
         repository.setDownloaded(track.id, !isDl)
     }
 
     suspend fun toggleLike(trackId: String) = repository.toggleLike(trackId)
+
+    suspend fun importLocalAudio(uri: Uri): Track = repository.importLocalAudio(uri)
 }

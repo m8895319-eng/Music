@@ -12,7 +12,7 @@ class AppContainer(private val app: Application) {
 
     private val database: AppDatabase by lazy {
         Room.databaseBuilder(app, AppDatabase::class.java, AppDatabase.NAME)
-            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
             .build()
     }
 
