@@ -3,6 +3,7 @@ package com.nextmusic.app.ui.screens
 import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -183,7 +184,7 @@ private fun SearchChips(
         contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        androidx.compose.foundation.lazy.items(values) { value ->
+        items(values) { value ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Chip(value, onClick = { onClick(value) })
                 if (onRemove != null) {

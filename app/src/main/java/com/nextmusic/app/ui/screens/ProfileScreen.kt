@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -92,7 +93,7 @@ fun ProfileScreen(
             item { SectionHeader("Любимые жанры") }
             item {
                 androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    androidx.compose.foundation.lazy.items(favoriteGenres) { genre ->
+                    items(favoriteGenres) { genre ->
                         Chip(genre, onClick = { nav.navigate("genre/${Uri.encode(genre)}") })
                     }
                 }

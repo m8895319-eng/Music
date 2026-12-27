@@ -16,7 +16,7 @@ import com.nextmusic.app.core.toPngBytes
 import com.nextmusic.app.data.MusicRepository
 import com.nextmusic.app.domain.model.RepeatMode
 import com.nextmusic.app.domain.model.Track
-import coil.imageLoader
+import coil.ImageLoader
 import coil.request.ImageRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +43,7 @@ class PlaybackConnection(
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val artworkLoader by lazy { ImageLoader.Builder(app).build() }
 
     private val _player = MutableStateFlow<Player?>(null)
     val player: StateFlow<Player?> = _player.asStateFlow()
@@ -213,7 +214,7 @@ class PlaybackConnection(
     private suspend fun Track.loadArtwork(): ByteArray = withContext(Dispatchers.IO) {
         if (coverUrl.isNotBlank()) {
             try {
-                val result = coil.imageLoader(app).execute(
+                val result = artworkLoader.execute(
                     ImageRequest.Builder(app).data(coverUrl).build(),
                 )
                 val bitmap = (result.drawable as? BitmapDrawable)?.bitmap

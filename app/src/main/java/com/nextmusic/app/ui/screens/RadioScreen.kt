@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
@@ -107,7 +108,7 @@ fun RadioScreen(
         item { SectionHeader("Музыкальные жанры") }
         item {
             androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.foundation.lazy.items(vm.genreStations) { station ->
+                items(vm.genreStations) { station ->
                     Chip(station.title, onClick = { nav.navigate("station/${Uri.encode(station.id)}") })
                 }
             }
